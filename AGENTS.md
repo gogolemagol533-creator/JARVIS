@@ -28,7 +28,7 @@ The current repository is an early prototype. Requirements in the project brief 
 - Compile SDK: 35; min SDK: 26; current target SDK: 28.
 - Application currently has one programmatic View-based `MainActivity` and one `JarvisAccessibilityService`.
 - Network calls currently use `HttpURLConnection` and an OpenAI-compatible API.
-- API configuration is currently stored using ordinary `SharedPreferences`; it is not encrypted.
+- API base URL and generation settings are stored in app preferences; API credentials use AndroidX EncryptedSharedPreferences backed by Android Keystore, with migration from the legacy plaintext key.
 - Speech input currently launches the platform recognition activity using `RecognizerIntent`; Persian TTS uses Android `TextToSpeech`.
 - Accessibility currently reads visible text and exposes app launch, coordinate tap, text input, swipe, Back, and Home actions.
 - Conversation history is currently an in-memory `JSONArray`.
@@ -55,7 +55,7 @@ Prefer Kotlin, Jetpack Compose/Material 3 for new UI where appropriate, MVVM, re
 ## Security and privacy
 - Never commit API keys, passwords, personal tokens, signing keys, or user data.
 - Never print credentials or authorization headers to logs or error messages.
-- Replace plaintext credential persistence with Android-appropriate secure storage before treating API-key security as complete.
+- API credentials must remain in Android-appropriate secure storage; do not reintroduce plaintext persistence.
 - Validate API base URLs and handle network failures, cancellation, timeouts, and non-2xx responses.
 - Request only permissions necessary for a clearly explained feature.
 - Do not bypass Android permission prompts, sandboxing, background-execution limits, or accessibility safeguards.

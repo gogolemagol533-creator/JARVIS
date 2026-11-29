@@ -10,25 +10,30 @@ Native Android personal AI assistant, developed incrementally.
 - Dark graphite JARVIS command-center home screen with restrained cyan/silver accents.
 - Custom vector JARVIS launcher icon.
 - First-launch onboarding for introduction, Persian/English voice language, response detail, API setup, microphone, and optional Accessibility.
-- Dedicated API setup dialog for endpoint and key.
+- Dedicated API setup dialog for endpoint, encrypted API credential, manual model ID, generation parameters, timeouts, and streaming preference.
+- API key stored with AndroidX encrypted preferences backed by Android Keystore; legacy plaintext key migration runs at first launch.
+- OpenAI-compatible transport separated into `OpenAiCompatibleClient`, with model retrieval, chat completion, SSE streaming (including streamed tool-call deltas), request cancellation, safe error messages, and one bounded retry for transient model-list retrieval errors.
+- Model discovery and optional manual model ID.
+- Adjustable temperature, maximum response tokens, connect timeout, response timeout, and streaming toggle.
 - Persistent Persian/English voice preference used by Android speech recognition and Text-to-Speech.
-- Persistent Concise/Balanced/Detailed response preference included in AI system instructions.
-- OpenAI-compatible API model retrieval and chat completion flow.
+- Persistent Concise/Balanced/Detailed response preference applied to the AI system instruction.
 - Accessibility service for visible text, app launch, coordinate gestures, text entry, Back, and Home.
-- Pure Kotlin agent task lifecycle foundation and six unit tests.
+- Pure Kotlin agent task lifecycle foundation and unit tests.
 
 See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verified limitations.
 
-## Current prototype limitations
+## Current limitations
 
-- API key remains stored in ordinary SharedPreferences, not encrypted. The settings screen discloses this limitation.
+- API integration is still initiated from a monolithic `MainActivity`; the full MVVM/repository migration is not complete.
+- Streaming transport is implemented but has not been tested against a live provider/API account on a physical device.
+- Retry is deliberately limited to model-list retrieval; chat POST requests are not automatically replayed to avoid duplicate provider processing.
 - Conversation history is currently in memory only.
-- The Activity does not yet use the new Agent state machine; multi-round observe/act/verify is not complete.
+- The Activity does not yet use the Agent state machine; multi-round observe/act/verify is not complete.
 - Sensitive-action confirmation is not yet enforced by a central policy engine.
 - Speech input uses Android's recognition UI, not a persistent wake-word service.
-- A floating overlay, persistent memory, Room database, MVVM/repository migration, and Compose UI are not yet implemented.
+- A floating overlay, persistent memory, Room database, Compose UI, and central settings/repository architecture are not yet implemented.
 - Voice-language choice controls speech and default AI language; the whole application UI has not yet been localized.
-- The new UI has passed CI build checks but has not yet been reviewed on the target Android device.
+- Physical-device installation, runtime behavior, accessibility interaction, and target-device usability review remain unverified.
 
 ## Build and verification
 
@@ -41,17 +46,18 @@ See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verifi
 
 The GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, builds the debug APK, checks APK integrity and required manifest components, verifies the debug signature, and uploads the APK only after validation. It runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
 
-Latest verified application build: [GitHub Actions run #11](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46236733292), source commit `a2b0fd7a7899f83bd1df91044fe92de06b30812d`.
+Latest Phase 2 verified build: [GitHub Actions run #11](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46236733292). Phase 3 verification is tracked in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
-The repository has no checked-in Gradle Wrapper; CI installs Gradle 8.9 directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for the CI build.
+The repository has no checked-in Gradle Wrapper; CI installs Gradle 8.9 directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for a CI build.
 
 ## Setup
 
 1. Install the debug APK on an Android device.
-2. Open JARVIS and enter an HTTPS OpenAI-compatible API Base URL and API key in API Settings.
-3. Load models and select the desired model.
-4. Enable JARVIS Accessibility manually in Android Settings only when you intend to use phone interaction.
-5. Grant microphone permission to use speech recognition.
-6. Start with low-risk read-only requests.
+2. Open JARVIS and configure an HTTPS OpenAI-compatible API Base URL and key in API Settings.
+3. Save settings to load available models; alternatively enter a manual model ID.
+4. Tune temperature, token limit, timeouts, and streaming as supported by your provider.
+5. Enable JARVIS Accessibility manually in Android Settings only when you intend to use phone interaction.
+6. Grant microphone permission to use speech recognition.
+7. Start with low-risk read-only requests.
 
 Never publish API keys in GitHub commits, issue reports, or screenshots.

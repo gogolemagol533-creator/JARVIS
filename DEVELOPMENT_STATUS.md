@@ -7,9 +7,10 @@ Branch: `main`
 ## Current checkpoint
 - **Phase 0 — Repository inspection and recovery: completed.**
 - **Phase 1 — Foundation: initial agent lifecycle and test foundation implemented; broader MVVM/repository separation remains.**
-- **Phase 2 — Brand identity and user experience: initial design implementation and CI verification completed; target-device visual/usability review remains.**
-- **Phase 15 — CI/CD and APK automation: test/build/verification pipeline successful.**
-- Latest application source commit: `a2b0fd7a7899f83bd1df91044fe92de06b30812d`.
+- **Phase 2 — Brand identity and UX: initial design implementation and CI verification completed; target-device visual/usability review remains.**
+- **Phase 3 — AI engine and API management: implementation completed; final latest-commit CI verification pending.**
+- **Phase 15 — CI/CD and APK automation: existing workflow has previously passed full tests/build/APK checks; latest Phase 3 source is awaiting its final workflow run.**
+- Latest Phase 3 implementation commit: `d447d7b15a617347b3e7f7525734462ac79986cc`.
 - Phase 2 CI run #11: `46236733292`, conclusion `success`.
 
 ## Phase 0 / 1 baseline
@@ -30,17 +31,19 @@ Branch: `main`
 - Preserved existing API calls, model retrieval, speech recognition flow, TTS, transcript, and Accessibility settings route. No existing functional subsystem was intentionally deleted.
 - **Still pending:** Persian/English localization of the application UI itself, visual/usability review on the target device, and a physical-device runtime test.
 
-## Phase 2 CI verification
-- Workflow run: [#11 — `46236733292`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46236733292).
-- Verified source commit: `a2b0fd7a7899f83bd1df91044fe92de06b30812d`.
-- Unit-test task: success.
-- Debug APK assembly: success.
-- APK archive, application ID, launcher activity, Accessibility service/permission, DEX presence, and debug signature checks: success.
-- Artifact: `JARVIS-debug-apk`, ID `15299998685`, not expired at verification time.
-- Extracted APK size: 849,690 bytes.
-- Downloaded APK SHA-256: `307274ee15588e292c786e577725f3adb3d6cc44e1f662ef6e9de87258a022cd`.
-- Artifact ZIP integrity and the embedded APK archive were independently checked after download.
-- Physical-device installation, runtime behavior, screenshots, and real-device interaction have not been tested.
+## Phase 3 implementation
+- Extracted API transport operations into `OpenAiCompatibleClient`; Activity no longer directly constructs HTTP connections.
+- Added API configuration validation for HTTPS URLs, host, embedded credentials, query/fragment rejection, nonempty API key, timeout bounds, temperature, and response-token bounds.
+- Added encrypted API key storage using AndroidX EncryptedSharedPreferences with an Android Keystore-backed master key.
+- Added first-run migration from the legacy plaintext `jarvis` preference key; the legacy key is removed only after encrypted storage can be read back.
+- Added real model-list retrieval, sorted/deduplicated IDs, manual model-ID override, and model selection fallback.
+- Added configurable temperature (0.0–2.0), maximum response tokens, connect timeout (1–120 sec), response timeout (1–180 sec), and streaming on/off.
+- Added Server-Sent Events chat streaming with text updates in the Activity UI and reconstruction of streamed tool-call IDs, function names, and arguments.
+- Added a request-cancel control that disconnects the active HTTP connection.
+- Added provider-safe HTTP error messages for auth, endpoint/model, timeout, rate limit, and server errors; raw response bodies are not shown.
+- Added a bounded one-retry policy for transient model discovery GET failures (5xx/network I/O); chat POST requests are intentionally not replayed automatically.
+- Expanded configuration tests and added retry-policy tests.
+- Final CI on the latest source commit is pending; a previous intermediate Phase 3 commit (`6e475b41a5ddb011f3de6125b03a6fb95b3f29fb`) passed unit tests, debug APK assembly, archive/manifest/DEX/signature checks, and artifact upload. The later manual-model, timeout, retry, and scroll-dialog changes still require latest-run confirmation.
 
 ## Actual current application architecture
 - `MainActivity.kt`: still contains UI, API network requests, speech recognition activity, TTS, chat history and tool dispatch. Phase 2 changes presentation and preferences only; it does not claim a completed MVVM migration.
@@ -49,14 +52,14 @@ Branch: `main`
 - `app/src/test/`: JUnit tests for task-state transitions.
 
 ## Known issues / remaining work
-1. API key is stored in ordinary `SharedPreferences`, not encrypted.
-2. Chat history exists only in an Activity-owned in-memory `JSONArray`.
-3. Current Activity does not yet consume the new task state machine.
-4. Tool loop lacks bounded multi-round planning, post-action observation, and independent verification.
+1. Final CI verification for latest Phase 3 source is pending.
+2. Live provider integration and streamed tool-call compatibility have not been tested with a configured API on a physical device.
+3. Conversation history exists only in Activity-owned memory; persistence remains pending.
+4. Current Activity does not yet consume the new task state machine; bounded multi-round planning, post-action observation, and independent verification remain pending.
 5. Accessibility results are not consistently followed by a fresh screen observation and postcondition check.
-6. Safety is currently expressed in prompt text; no hardcoded confirmation gate exists yet.
+6. Safety is currently expressed in prompt text; no hardcoded central confirmation gate exists yet.
 7. Speech input uses Android's recognition UI, not a persistent wake-word service; voice output relies on installed system voices.
-8. No floating overlay, persistent memory, Room database, or Compose UI is implemented.
+8. No floating overlay, persistent memory, Room database, Compose UI, or MVVM/repository migration is implemented.
 9. UI language preferences currently control voice input/output and AI response language; the entire application interface has not yet been localized.
 10. No physical-device test has been evidenced.
 
@@ -66,7 +69,7 @@ Branch: `main`
 | 0 — Repository inspection and recovery | Complete | Source, tree, configuration, CI, and APK inspected |
 | 1 — Foundation and architecture | In progress | Lifecycle state model/tests complete; repository/ViewModel boundaries remain |
 | 2 — Brand identity and UX | Implementation complete; device review pending | Command center, icon, onboarding, voice language, response style and API settings implemented |
-| 3 — AI engine and API management | Pending | Secure configuration, request lifecycle, model management |
+| 3 — AI engine and API management | Implementation complete; CI pending | Secure key, model discovery/manual ID, generation settings, SSE streaming, cancel, bounded model-list retry |
 | 4 — Voice system | Pending | Managed recognition/TTS lifecycle, streaming/continuous voice and wake-word handling |
 | 5 — Command center | Pending | Further state integration after architecture work |
 | 6 — Accessibility and Android interaction | Pending | Semantic nodes, bounds, observations and safe actions |

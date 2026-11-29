@@ -2,6 +2,17 @@
 
 All notable JARVIS changes are recorded here. Entries distinguish implementation from verification.
 
+
+## Phase 3 — AI engine and API management — 2026-11-29
+- Added a dedicated OpenAI-compatible HTTP client for model discovery and chat completion.
+- Added Android Keystore-backed encrypted API-key storage and migration from the prior plaintext preference.
+- Added endpoint/API configuration validation and safe user-facing HTTP/network errors.
+- Added model discovery and manual model-ID entry.
+- Added configurable temperature, maximum response tokens, connect/response timeout, and streaming preference.
+- Added SSE streaming to the conversation UI, streamed tool-call assembly, and request cancellation.
+- Added one bounded retry for transient model-list GET failures; chat requests are not replayed.
+- Expanded validator/retry unit tests. Latest-source CI verification is pending.
+
 ## [Unreleased]
 
 ### Phase 2 — Brand, UX and onboarding preferences — 2026-11-29
