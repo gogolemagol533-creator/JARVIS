@@ -37,12 +37,14 @@ class AgentLoopEngineTest {
         val result=engine.run(isCancelled={ checks++ >= 2 }, nextDecision={AgentRoundDecision.Tools(listOf(AgentToolCall("x")))}, executeTool={"ok"})
         assertTrue(result is AgentLoopResult.Cancelled)
     }
-    @Test fun toolExceptionIsCapturedAndLoopCanRecover() {
+    @Test fun toolExceptionIsCapturedWithoutLeakingDetailsAndLoopCanRecover() {
         val engine=AgentLoopEngine(AgentLoopBudget(2,2))
         var round=0
         val result=engine.run(nextDecision={ round++; if(round==1) AgentRoundDecision.Tools(listOf(AgentToolCall("bad"))) else AgentRoundDecision.FinalAnswer("recovered") },
-            executeTool={throw IllegalStateException("boom")})
+            executeTool={throw IllegalStateException("SECRET_INTERNAL_DETAIL")})
         assertEquals("recovered",(result as AgentLoopResult.Completed).answer)
         assertTrue(result.toolCalls==1)
+        assertFalse((result as AgentLoopResult.Completed).answer.contains("SECRET_INTERNAL_DETAIL"))
     }
 }
+

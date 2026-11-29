@@ -31,7 +31,7 @@ class AgentLoopEngine(private val budget: AgentLoopBudget = AgentLoopBudget()) {
             if (isCancelled()) return AgentLoopResult.Cancelled(budget.modelRounds, budget.toolCalls, transcript.toList())
             if (!budget.beginModelRound()) return AgentLoopResult.LimitReached("Model-round limit reached", budget.modelRounds, budget.toolCalls, transcript.toList())
             val decision = try { nextDecision(transcript.toList()) } catch (e: Exception) {
-                transcript.add(AgentToolResult(AgentToolCall("model"), "Model round failed: ${e.message ?: "unknown error"}"))
+                transcript.add(AgentToolResult(AgentToolCall("model"), "Model round failed; details withheld."))
                 return AgentLoopResult.LimitReached("Model round failed", budget.modelRounds, budget.toolCalls, transcript.toList())
             }
             if (decision is AgentRoundDecision.FinalAnswer) return AgentLoopResult.Completed(decision.text, budget.modelRounds, budget.toolCalls)
@@ -46,7 +46,7 @@ class AgentLoopEngine(private val budget: AgentLoopBudget = AgentLoopBudget()) {
                     return AgentLoopResult.LimitReached("Sensitive action was not confirmed", budget.modelRounds, budget.toolCalls, transcript.toList())
                 }
                 val output = try { executeTool(call) } catch (e: Exception) {
-                    "Tool failed: ${e.message ?: "unknown error"}"
+                    "Tool failed; details withheld.""
                 }
                 transcript.add(AgentToolResult(call, output))
             }
