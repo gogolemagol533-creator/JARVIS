@@ -119,8 +119,9 @@ class FloatingAssistantService : Service() {
         }
         val hideParams = LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) }
         panel.addView(hide, hideParams)
+        val panelWidth = minOf(dp(270), (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(220)))
         panelParams = WindowManager.LayoutParams(
-            dp(270), -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            panelWidth, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -181,7 +182,6 @@ class FloatingAssistantService : Service() {
 
     private fun dockOrbToNearestEdge() {
         val metrics = resources.displayMetrics
-        val maxX = (metrics.widthPixels - orbParams.width).coerceAtLeast(0)
         orbParams.x = FloatingOrbPosition.nearestEdgeX(orbParams.x, metrics.widthPixels, orbParams.width)
         clampOrbPosition()
         try { orbView?.let { windowManager.updateViewLayout(it, orbParams) } } catch (_: Exception) {}
