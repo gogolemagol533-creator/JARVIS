@@ -21,6 +21,8 @@ import com.ahmad.jarvis.core.ai.OpenAiCompatibleClient
 import com.ahmad.jarvis.core.ai.SecureApiKeyStore
 import java.util.Locale
 import kotlin.concurrent.thread
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
 
@@ -909,7 +911,11 @@ class MainActivity : Activity() {
                         val toolName = fn.optString("name", "")
                         toolCount++
                         moveTaskTo(AgentTaskState.EXECUTING, "Tool $toolCount/$maxToolCalls: $toolName")
-                        val toolResult = execute(toolName, JSONObject(fn.optString("arguments", "{}")))
+                        val toolArgs = JSONObject(fn.optString("arguments", "{}"))
+                        val toolResult = if (AgentToolSafetyPolicy.requiresUserConfirmation(toolName)) {
+                            if (requestToolConfirmation(toolName, toolArgs)) execute(toolName, toolArgs)
+                            else "Action denied: the user did not approve this interaction. Do not retry the same action."
+                        } else execute(toolName, toolArgs)
                         history.put(JSONObject()
                             .put("role", "tool")
                             .put("tool_call_id", call.optString("id", "tool-$round-$i"))
@@ -1148,6 +1154,29 @@ class MainActivity : Activity() {
 
         return defs
     }
+
+    private fun requestToolConfirmation(toolName: String, args: JSONObject): Boolean {
+        if (!activityInForeground || isFinishing || isDestroyed) return false
+        val latch = CountDownLatch(1)
+        var approved = false
+        val details = args.toString().take(500)
+        runOnUiThread {
+            if (!activityInForeground || isFinishing || isDestroyed) {
+                latch.countDown()
+                return@runOnUiThread
+            }
+            AlertDialog.Builder(this)
+                .setTitle("اجازه اجرای عملیات")
+                .setMessage("جارویس درخواست اجرای عملیات زیر را دارد:\n\n$toolName\n$details\n\nتأیید می‌کنی؟")
+                .setPositiveButton("اجازه") { _, _ -> approved = true; latch.countDown() }
+                .setNegativeButton("رد") { _, _ -> latch.countDown() }
+                .setOnCancelListener { latch.countDown() }
+                .show()
+        }
+        return try { latch.await(90, TimeUnit.SECONDS) && approved }
+        catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+    }
+
 
     private fun execute(
         name: String,
