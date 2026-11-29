@@ -6,13 +6,15 @@ Branch: `main`
 
 ## Current checkpoint
 - **Phase 0 — Repository inspection and recovery: completed.**
-- **Phase 1 — Foundation: initial agent lifecycle and test foundation implemented; broader MVVM/repository separation remains.**
+- **Phase 1 — Foundation: initial agent lifecycle and test foundation implemented; broader MVVM/repository migration incomplete.**
 - **Phase 2 — Brand identity and UX: initial design implementation and CI verification completed; target-device visual/usability review remains.**
 - **Phase 3 — AI engine and API management: implementation and CI verification completed.**
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to floating-assistant service design. Physical-device voice testing remains pending.**
-- **Phase 5 — Command center/task-state integration: implementation and unit tests CI-verified.** Live chat requests now use the task lifecycle and show progress. This is progress reporting, not independent verification of device actions.
-- **Phase 15 — CI/CD and APK automation: active pipeline verified through Phase 5 source.**
-- Phase 5 latest verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI run #66: `46239636912`, success.
+- **Phase 5 — Command center/task-state integration: implementation and CI verified, run #66 successful.**
+- **Phase 6 — Accessibility and Android interaction: implementation underway. Added bounded accessibility-tree inspection, semantic unique-label click, and tested label-matching policy. CI run #74 pending.**
+- **Phase 15 — CI/CD and APK automation: active pipeline.**
+- Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
+- Phase 6 current source checkpoint: `f914f1192bf2a7f03be863aefc0804ddd6d548c8`; CI #74 `46240728344` in progress.
 
 ## Phase 0 / 1 baseline
 - Permanent project instructions and baseline status were introduced in commit `a6cd94583d5a376342e57dd8a2f11981d536dcdd`.
@@ -36,14 +38,20 @@ Branch: `main`
 ## Phase 5 — Command center/task-state integration
 - Integrated `AgentTaskStateMachine` into `MainActivity` chat lifecycle.
 - Visible task-progress strip displays the current state and concise detail.
-- Chat-only answers and tool-call flows progress through task states; failure and cancellation are reflected in terminal states.
-- Added lifecycle integration coverage and expanded lifecycle unit tests.
-- CI run #66: [`46239636912`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46239636912), commit `ada94c076c6446f92aa8be5b611e98a90e96ddc0`: unit tests, debug APK build, package/component/DEX/archive/signature verification, and artifact upload all succeeded.
-- **Known limitation:** the `VERIFYING` stage currently means reviewing the AI/tool results. It does not independently re-observe device state or prove postconditions; that work belongs to the Accessibility and autonomous-agent phases.
+- Chat-only responses and tool-call flows display lifecycle states; failures and cancellation are surfaced.
+- CI run #66 (`46239636912`) succeeded.
+- Known limitation: VERIFYING currently represents model review of action/tool results, not independent post-action observation or proof.
+
+## Phase 6 — Accessibility and Android interaction (in progress)
+- Added bounded accessibility tree traversal (up to 350 nodes and 12,000 characters) with accessible labels, widget class, and click/edit/scroll flags.
+- Added semantic click-by-label tool: exact label takes priority; unique partial label is accepted; ambiguous labels are rejected rather than guessed. Click dispatch is explicitly reported as dispatched, not guaranteed completed; inspect again to confirm.
+- Text entry is still limited to the currently focused editable field. Coordinate tap and swipe remain available as fallback.
+- Added pure matcher tests for exact-vs-partial matching, unique partial resolution, ambiguity rejection, blank query, and duplicate exact labels.
+- CI run #74 (`46240728344`) was pending at the checkpoint; do not mark Phase 6 complete until CI succeeds and remaining interaction checks are addressed.
 
 ## Actual current application architecture
 - `MainActivity.kt` still owns UI, request orchestration, conversation history, tool dispatch, and voice controller integration; API transport is extracted.
-- `JarvisAccessibilityService.kt` exposes visible text and basic actions.
+- `JarvisAccessibilityService.kt` now supports screen inspection, semantic label-click, and basic actions.
 - `core/agent/` contains a task lifecycle state model/state machine.
 - Conversation history is in memory only.
 - No full MVVM migration, Room, DataStore, Compose, floating overlay, or persistent memory yet.
@@ -51,7 +59,7 @@ Branch: `main`
 ## Known issues / remaining work
 1. Live API/provider behavior and tool-call compatibility need physical-device testing.
 2. Multi-round bounded agent planning and tool-loop orchestration remain incomplete.
-3. Accessibility actions need fresh post-action observation and independent postcondition verification.
+3. Accessibility click dispatch is not yet followed by a robust event-driven wait and post-action snapshot verification.
 4. Sensitive-action confirmation is not yet enforced by a central policy engine.
 5. Wake-word/background listening remains deferred; system TTS voice depends on installed Android voices.
 6. Persistent memory and conversation history, floating overlay, Compose, repository/ViewModel architecture, and UI localization remain pending.
@@ -66,7 +74,7 @@ Branch: `main`
 | 3 — AI engine and API management | Complete (CI verified) | Secure key, model discovery, settings, streaming, cancel |
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop; background/wake-word and device test deferred |
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
-| 6 — Accessibility and Android interaction | Pending | Semantics, observations, safe actions and post-action re-observation |
+| 6 — Accessibility and Android interaction | In progress | Bounded screen inspection, semantic unique-label click, matcher tests; CI pending |
 | 7 — Autonomous agent | Pending | Bounded planning, tool registry and verification loop |
 | 8 — Floating assistant | Pending | Overlay and compliant foreground service |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
@@ -78,4 +86,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Proceed with Phase 6 — Accessibility and Android interaction. Preserve the existing voice, API, and task-progress systems. Focus on reliable screen observations and safe, semantically grounded interaction rather than treating dispatched actions as completed.
+Continue Phase 6: make actions robustly observable, preserve the semantic matching safety rules, and ensure the UI can report dispatch vs verified outcome accurately. Only then proceed to autonomous multi-round agent planning.
