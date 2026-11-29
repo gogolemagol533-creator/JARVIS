@@ -7,18 +7,21 @@ import org.junit.Test
 class VoiceRecognitionPolicyTest {
     @Test
     fun permissionFailureDoesNotRetryForever() {
-        assertFalse(VoiceRecognitionPolicy.shouldRetry(VoiceRecognitionPolicy.INSUFFICIENT_PERMISSION_ERROR))
+        assertFalse(VoiceRecognitionPolicy.shouldRetry(VoiceRecognitionPolicy.INSUFFICIENT_PERMISSION_ERROR, 0))
     }
 
     @Test
     fun recoverableRecognitionErrorsCanRetry() {
-        assertTrue(VoiceRecognitionPolicy.shouldRetry(1))
-        assertTrue(VoiceRecognitionPolicy.shouldRetry(2))
-        assertTrue(VoiceRecognitionPolicy.shouldRetry(7))
+        assertTrue(VoiceRecognitionPolicy.shouldRetry(1, 0))
+        assertTrue(VoiceRecognitionPolicy.shouldRetry(2, 0))
+        assertTrue(VoiceRecognitionPolicy.shouldRetry(7, 0))
+        assertFalse(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES))
+        assertFalse(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES + 1))
     }
 
     @Test
     fun retryAndResumeDelaysAreBounded() {
+        assertTrue(VoiceRecognitionPolicy.MAX_RETRIES in 1..8)
         assertTrue(VoiceRecognitionPolicy.RETRY_DELAY_MS in 250L..2_000L)
         assertTrue(VoiceRecognitionPolicy.RESUME_DELAY_MS in 100L..1_000L)
     }
