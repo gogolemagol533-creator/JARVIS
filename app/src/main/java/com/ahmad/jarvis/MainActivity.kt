@@ -934,7 +934,12 @@ class MainActivity : Activity() {
             .setTitle("SYSTEM DIAGNOSTICS")
             .setMessage(report)
             .setPositiveButton("OK", null)
-            .setNeutralButton("API SETTINGS") { _, _ -> showApiConfigDialog() }
+            .setNeutralButton("COPY REPORT") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("JARVIS diagnostics", report))
+                if (::status.isInitialized) status.text = "DIAGNOSTICS COPIED"
+            }
+            .setNegativeButton("API SETTINGS") { _, _ -> showApiConfigDialog() }
             .show()
     }
 
