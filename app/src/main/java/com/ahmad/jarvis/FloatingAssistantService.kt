@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.ahmad.jarvis.core.overlay.FloatingOrbPosition
 
 /** Minimal, user-started floating launcher. It never listens to the microphone in the background. */
 class FloatingAssistantService : Service() {
@@ -174,14 +175,14 @@ class FloatingAssistantService : Service() {
     /** Keep the overlay reachable after drags and display-size changes. */
     private fun clampOrbPosition() {
         val metrics = resources.displayMetrics
-        orbParams.x = orbParams.x.coerceIn(0, (metrics.widthPixels - orbParams.width).coerceAtLeast(0))
-        orbParams.y = orbParams.y.coerceIn(0, (metrics.heightPixels - orbParams.height).coerceAtLeast(0))
+        orbParams.x = FloatingOrbPosition.clampX(orbParams.x, metrics.widthPixels, orbParams.width)
+        orbParams.y = FloatingOrbPosition.clampY(orbParams.y, metrics.heightPixels, orbParams.height))
     }
 
     private fun dockOrbToNearestEdge() {
         val metrics = resources.displayMetrics
         val maxX = (metrics.widthPixels - orbParams.width).coerceAtLeast(0)
-        orbParams.x = if (orbParams.x + orbParams.width / 2 < metrics.widthPixels / 2) 0 else maxX
+        orbParams.x = FloatingOrbPosition.nearestEdgeX(orbParams.x, metrics.widthPixels, orbParams.width)
         clampOrbPosition()
         try { orbView?.let { windowManager.updateViewLayout(it, orbParams) } } catch (_: Exception) {}
     }
