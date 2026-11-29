@@ -81,6 +81,11 @@ class MainActivity : Activity() {
             override fun onPartialTranscript(text: String) {
                 if (::status.isInitialized && listening && !processing) status.text = "HEARING / $text".take(160)
             }
+            override fun onSpeechFinished() {
+                if (listening && !processing && ::transcript.isInitialized) {
+                    transcript.postDelayed({ if (listening && !processing) voiceController.resume() }, 350)
+                }
+            }
             override fun onSpeechEngineUnavailable(message: String) { if (::status.isInitialized) status.text = message }
         }).also { it.setLanguage(voiceLanguageTag) }
 
@@ -830,7 +835,9 @@ class MainActivity : Activity() {
     }
 
     private fun speak(s: String) {
-        runOnUiThread { voiceController.speak(s) }
+        runOnUiThread {
+            if (!voiceController.speak(s) && listening && !processing) voiceController.resume()
+        }
     }
 
     private fun sendToAi(user: String) {
@@ -838,6 +845,7 @@ class MainActivity : Activity() {
         if (processing) return
 
         processing = true
+        if (listening) voiceController.pause()
 
         runOnUiThread {
             status.text = "PROCESSING  /  WAITING FOR AI RESPONSE"
@@ -946,17 +954,7 @@ class MainActivity : Activity() {
                     streamingText.setLength(0)
                 }
 
-                if (listening) {
-
-                    runOnUiThread {
-
-                        transcript.postDelayed({
-                            if (listening && !processing) {
-                                voiceController.resume()
-                            }
-                        }, 1200)
-                    }
-                }
+                // Voice resumes when the queued TTS utterance finishes.
             }
         }
     }
