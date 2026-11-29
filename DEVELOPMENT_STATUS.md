@@ -19,6 +19,7 @@ Branch: `main`
   - Agent app catalog tool `list_apps` added and classified read-only.
   - App launch matching now prefers exact names, accepts only unique partial matches, and reports ambiguity instead of launching arbitrarily.
   - Added app matcher helper and unit tests.
+  - CI run #138 (`46246272841`) passed tests, debug APK build, APK verification, and artifact upload.
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
 - Phase 6 CI run #96 `46243437638` passed unit tests, APK build, package/component/DEX/archive/signature validation, and artifact upload.
@@ -84,7 +85,7 @@ Branch: `main`
 | 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
 | 7 — Autonomous agent | Complete (CI verified; device test pending) | 6 rounds / 10 tool calls; sequential tool feedback, cancellation/error handling, policy-classified confirmations for sensitive UI actions, and stop-on-denial behavior |
 | 8 — Floating assistant | Complete (CI verified; device test pending) | Run #121 succeeded; overlay, movable orb, dock-to-edge, saved position, compact panel |
-| 9 — App launcher and device commands | In progress | Searchable launcher UI, read-only app catalog tool, ambiguity-safe launch matcher and tests |
+| 9 — App launcher and device commands | Complete (CI verified; device test pending) | Searchable launcher UI, read-only app catalog tool, ambiguity-safe launch matcher and tests |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
 | 11 — Conversation and history | Pending | Persistent and bounded context |
 | 12 — Settings and personalization | Pending | Persistent settings and diagnostics |
@@ -93,4 +94,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Phase 8 latest CI run #121 (`46245020937`) succeeded. Phase 9 implementation is underway; CI must verify the latest Phase 9 source. Physical-device testing remains pending.
+Phase 8 latest CI run #121 (`46245020937`) succeeded. Phase 9 CI run #138 (`46246272841`) succeeded; next is Phase 10 — Memory and personalization. Physical-device testing remains pending.
