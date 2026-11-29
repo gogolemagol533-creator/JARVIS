@@ -37,6 +37,13 @@ class ApiConfigurationValidatorTest {
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 15_000, 999_999)))
     }
 
+    @Test fun retryPolicyRetriesTransientModelDiscoveryOnlyOnce() {
+        assertEquals(true, ApiRetryPolicy.shouldRetryModelFetch(ApiHttpException(503, "server"), 0))
+        assertEquals(false, ApiRetryPolicy.shouldRetryModelFetch(ApiHttpException(401, "auth"), 0))
+        assertEquals(false, ApiRetryPolicy.shouldRetryModelFetch(ApiHttpException(503, "server"), 1))
+        assertEquals(false, ApiRetryPolicy.shouldRetryModelFetch(ApiConfigurationException("invalid"), 0))
+    }
+
     @Test fun validatesGenerationSettings() {
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", temperature = 2.1)))
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", maxResponseTokens = 0)))
