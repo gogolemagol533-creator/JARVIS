@@ -16,7 +16,8 @@ Branch: `main`
 - **Phase 8 — Floating Assistant: overlay launcher, draggable orb, panel, edge docking, bounds checks, and saved position implemented; latest CI verification pending, device test pending.**
 - **Phase 9 — App launcher and device commands: implementation and CI verification completed; device testing pending.**
 - **Phase 10 — Memory and personalization: complete and CI verified; physical-device testing pending.**
-- **Phase 11 — Conversation and history: implementation in progress; bounded local persistence, startup restoration, and clear-history controls are being added.**
+- **Phase 11 — Conversation and history: complete and CI verified; bounded local persistence, startup restoration, and clear-history controls are implemented. Physical-device testing remains pending.**
+- **Phase 12 — Settings and personalization: settings hub and system diagnostics implemented; CI validation pending.**
   - Searchable installed-app launcher UI added.
   - Agent app catalog tool `list_apps` added and classified read-only.
   - App launch matching now prefers exact names, accepts only unique partial matches, and reports ambiguity instead of launching arbitrarily.
@@ -63,7 +64,7 @@ Branch: `main`
 - `MainActivity.kt` still owns UI, request orchestration, conversation history, tool dispatch, and voice controller integration; API transport is extracted.
 - `JarvisAccessibilityService.kt` now supports screen inspection, semantic label-click, and basic actions.
 - `core/agent/` contains a task lifecycle state model/state machine.
-- Conversation history is in memory only.
+- Conversation history is persisted locally and restored on startup; Phase 11 CI verification passed.
 - Phase 8 now includes a foreground floating overlay service with a draggable orb, compact panel, nearest-edge docking, screen-bound validation, and persisted orb coordinates. Device testing is pending.
 - No full MVVM migration, Room, DataStore, Compose, or persistent memory yet.
 
@@ -72,7 +73,7 @@ Branch: `main`
 2. Accessibility actions are dispatched but do not yet have robust event-driven waits and independent post-action snapshot verification.
 3. Navigation actions (launch_app/back/home) are intentionally classified separately from sensitive interaction confirmations; review on-device behavior.
 4. Wake-word/background listening remains deferred; system TTS voice depends on installed Android voices.
-5. Persistent memory and conversation history, Compose, repository/ViewModel architecture, and UI localization remain pending. Floating overlay implementation is now present but awaits device review.
+5. Compose, repository/ViewModel architecture, and UI localization remain pending. Floating overlay implementation is now present but awaits device review.
 6. No physical-device test has been evidenced.
 
 ## Phase tracker
@@ -89,11 +90,11 @@ Branch: `main`
 | 8 — Floating assistant | Complete (CI verified; device test pending) | Run #121 succeeded; overlay, movable orb, dock-to-edge, saved position, compact panel |
 | 9 — App launcher and device commands | Complete (CI verified; device test pending) | Searchable launcher UI, read-only app catalog tool, ambiguity-safe launch matcher and tests |
 | 10 — Memory and personalization | Complete (CI verified; device test pending) | User-authored notes, opt-in context, CRUD UI, local persistence, and tests |
-| 11 — Conversation and history | In progress | Local bounded message persistence, startup transcript restoration, and clear-history control; CI pending |
-| 12 — Settings and personalization | Pending | Persistent settings and diagnostics |
+| 11 — Conversation and history | Complete (CI verified; device test pending) | Local bounded message persistence, startup transcript restoration, and clear-history control; CI run #160 succeeded |
+| 12 — Settings and personalization | In progress | Settings hub routes existing settings sections; diagnostics report config/permissions/history/memory |
 | 13 — Security and safety | Pending | Enforced confirmation gates |
 | 14 — Testing and QA | In progress | Unit/CI checks pass; device tests pending |
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Phase 10 CI run #149 (`46247025211`) succeeded. Phase 11 — Conversation and history is active; current CI validation is pending. Physical-device testing remains pending.
+Phase 11 CI run #160 (`46247875742`) succeeded: unit tests, debug APK build, APK verification, and artifact upload. Phase 12 — Settings and personalization is active; CI validation pending. Physical-device testing remains pending.
