@@ -29,7 +29,7 @@ The current repository is an early prototype. Requirements in the project brief 
 - Application currently has one programmatic View-based `MainActivity` and one `JarvisAccessibilityService`.
 - Network calls currently use `HttpURLConnection` and an OpenAI-compatible API.
 - API base URL and generation settings are stored in app preferences; API credentials use AndroidX EncryptedSharedPreferences backed by Android Keystore, with migration from the legacy plaintext key.
-- Speech input currently launches the platform recognition activity using `RecognizerIntent`; Persian TTS uses Android `TextToSpeech`.
+- Voice input now uses an Activity-scoped `SpeechRecognizer` callback controller with partial results, foreground pause/resume, permission-aware stopping, and five capped recoverable retries; TTS uses Android `TextToSpeech`. Wake-word/background listening is not yet implemented.
 - Accessibility currently reads visible text and exposes app launch, coordinate tap, text input, swipe, Back, and Home actions.
 - Conversation history is currently an in-memory `JSONArray`.
 - Current source does not yet have Room, DataStore, Compose, a DI framework, a modular agent runtime, or a persistent floating overlay.
