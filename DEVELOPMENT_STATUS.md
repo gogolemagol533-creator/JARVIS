@@ -10,6 +10,7 @@ Branch: `main`
 - **Phase 2 — Brand identity and UX: initial design implementation and CI verification completed; target-device visual/usability review remains.**
 - **Phase 3 — AI engine and API management: implementation and CI verification completed.**
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to the floating-assistant service design. Physical-device voice testing remains pending.**
+- **Phase 5 — Command center/task-state integration: implementation pushed; CI run #62 pending.**
 - **Phase 15 — CI/CD and APK automation: full test/build/APK verification passed on Phase 3 source.**
 - Latest Phase 3 source commit: `d447d7b15a617347b3e7f7525734462ac79986cc`; documentation checkpoint commit: `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6`.
 - Phase 2 CI run #11: `46236733292`, conclusion `success`.
@@ -119,7 +120,7 @@ Branch: `main`
 | 2 — Brand identity and UX | Implementation complete; device review pending | Command center, icon, onboarding, voice language, response style and API settings implemented |
 | 3 — AI engine and API management | Complete (CI verified) | Secure key, model discovery/manual ID, generation settings, SSE streaming, cancel, bounded model-list retry |
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop/controller, partial transcripts, pause/resume, capped retries, and TTS completion; wake-word/background service and physical-device review deferred |
-| 5 — Command center | Pending | Further state integration after architecture work |
+| 5 — Command center | Implementation pushed; CI pending | Visible task lifecycle integrated into MainActivity; independent post-action verification not yet implemented | Further state integration after architecture work |
 | 6 — Accessibility and Android interaction | Pending | Semantic nodes, bounds, observations and safe actions |
 | 7 — Autonomous agent | Pending | Validated tools, bounded planning and verification loop |
 | 8 — Floating assistant | Pending | Overlay and foreground-service compliance |
