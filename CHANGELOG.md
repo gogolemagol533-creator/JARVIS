@@ -1,4 +1,4 @@
-# Changelog
+# Phase 7 — Autonomous agent foundation — 2026-11-29 (in progress)\n- Added `AgentLoopBudget` with hard limits for model rounds and tool calls (default 6 rounds / 10 calls). Limits are monotonic within each run and reject invalid zero/negative configuration.\n- Added unit tests for each cap, independent budgets, and invalid limits. Full multi-round orchestration, per-action confirmation gates, and cancellation handling remain to be integrated.\n\n# Changelog
 
 All notable JARVIS changes are recorded here. Entries distinguish implementation from verification.
 
@@ -7,7 +7,7 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 - Added semantic label-based click tool: unique exact/partial labels resolve; ambiguous results are rejected.
 - Prompt now prefers inspection and semantic clicking; coordinate gestures remain fallback.
 - Added matcher unit tests for exact, unique partial, ambiguous, blank, and duplicate-label cases.
-- CI run #74 (`46240728344`) is pending at this checkpoint; Phase 6 is not yet complete/verified.
+- CI #78 (`46240814374`) failed one matcher test due to an incorrect test expectation; the test was corrected and CI #79 (`46242147306`) queued. Phase 6 is not yet complete.
 
 ## Phase 5 — Command center/task-state integration — 2026-11-29
 - Connected the existing `AgentTaskStateMachine` to the live chat lifecycle in `MainActivity`.
