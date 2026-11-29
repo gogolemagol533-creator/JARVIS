@@ -140,7 +140,7 @@ class MainActivity : Activity() {
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
         val settingsButton = makeActionButton("SETUP", COLOR_SURFACE, COLOR_TEXT)
-        settingsButton.setOnClickListener { showApiConfigDialog() }
+        settingsButton.setOnClickListener { showSettingsHub() }
         header.addView(settingsButton, LinearLayout.LayoutParams(dp(88), dp(42)))
         content.addView(header)
         addGap(content, 22)
@@ -876,6 +876,66 @@ class MainActivity : Activity() {
             }
         }
         dialog.show()
+    }
+
+    private fun showSettingsHub() {
+        val options = arrayOf(
+            "API connection & model",
+            "Voice and response preferences",
+            "Personal memory",
+            "Conversation history",
+            "Accessibility settings",
+            "System diagnostics"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("JARVIS SETTINGS")
+            .setItems(options) { dialog, which ->
+                dialog.dismiss()
+                when (which) {
+                    0 -> showApiConfigDialog()
+                    1 -> showPreferencesDialog()
+                    2 -> showMemoryDialog()
+                    3 -> showConversationHistoryDialog()
+                    4 -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    5 -> showSystemDiagnostics()
+                }
+            }
+            .setNegativeButton("CLOSE", null)
+            .show()
+    }
+
+    private fun showSystemDiagnostics() {
+        val accessibilityEnabled = try {
+            Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                ?.contains(packageName, ignoreCase = true) == true
+        } catch (_: Exception) {
+            false
+        }
+        val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        val apiHost = try {
+            Uri.parse(apiBaseUrl).host ?: "Configured endpoint"
+        } catch (_: Exception) {
+            "Configured endpoint"
+        }
+        val report = listOf(
+            "API endpoint: $apiHost",
+            "API key: ${if (apiKeyValue.isNotBlank()) "Configured (hidden)" else "Not configured"}",
+            "Model: ${if (manualModelId.isNotBlank()) manualModelId else "Automatic model selection"}",
+            "Voice language: ${voiceLanguageLabel()}",
+            "Response detail: ${responseStyle.replaceFirstChar { it.uppercase() }}",
+            "Streaming: ${if (streamingEnabled) "Enabled" else "Disabled"}",
+            "Microphone permission: ${if (microphoneGranted) "Granted" else "Not granted"}",
+            "Accessibility: ${if (accessibilityEnabled) "Enabled" else "Not enabled"}",
+            "Personal memory: ${if (memoryEnabled) "Enabled" else "Disabled"} (${memoryManager.all().size} notes)",
+            "Saved conversation entries: ${conversationHistory.size()}"
+        ).joinToString("\\n\\n")
+        AlertDialog.Builder(this)
+            .setTitle("SYSTEM DIAGNOSTICS")
+            .setMessage(report)
+            .setPositiveButton("OK", null)
+            .setNeutralButton("API SETTINGS") { _, _ -> showApiConfigDialog() }
+            .show()
     }
 
     private fun showPreferencesDialog() {
