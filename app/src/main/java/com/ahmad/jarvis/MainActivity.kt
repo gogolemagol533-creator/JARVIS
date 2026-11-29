@@ -888,7 +888,10 @@ class MainActivity : Activity() {
                         val content = msg.optString("content", "")
                         history.put(JSONObject().put("role", "assistant").put("content", content))
                         finalAnswer = content
-                        if (taskStateMachine.state == AgentTaskState.PLANNING || taskStateMachine.state == AgentTaskState.EXECUTING) {
+                        if (taskStateMachine.state == AgentTaskState.PLANNING) {
+                            moveTaskTo(AgentTaskState.EXECUTING, "Final response ready")
+                        }
+                        if (taskStateMachine.state == AgentTaskState.EXECUTING) {
                             moveTaskTo(AgentTaskState.VERIFYING, "Reviewing final response")
                         }
                         break
@@ -923,6 +926,12 @@ class MainActivity : Activity() {
                     safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
                     append("Task cancelled.")
                 } else {
+                    if (taskStateMachine.state == AgentTaskState.PLANNING) {
+                        moveTaskTo(AgentTaskState.EXECUTING, "Agent finished planning")
+                    }
+                    if (taskStateMachine.state == AgentTaskState.EXECUTING) {
+                        moveTaskTo(AgentTaskState.VERIFYING, "Reviewing bounded agent outcome")
+                    }
                     val answer = finalAnswer ?: "Task stopped safely."
                     append("JARVIS: $answer")
                     speak(answer)
