@@ -71,6 +71,7 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
         memoryEnabled = prefs.getBoolean("memory_enabled", false)
         loadPersonalMemory()
+        restoreConversationHistory()
         secureApiKeyStore = SecureApiKeyStore(this)
         apiBaseUrl = prefs.getString("base", DEFAULT_API_BASE_URL) ?: DEFAULT_API_BASE_URL
         apiKeyValue = secureApiKeyStore.migrateFrom(prefs)
@@ -1053,7 +1054,7 @@ class MainActivity : Activity() {
         moveTaskTo(AgentTaskState.PLANNING, "Preparing bounded agent loop")
         runOnUiThread { status.text = "PROCESSING  /  AGENT LOOP" }
 
-        history.put(JSONObject().put("role", "user").put("content", user))
+        recordHistory(JSONObject().put("role", "user").put("content", user))
         thread {
             try {
                 requestCancelled = false
@@ -1077,7 +1078,7 @@ class MainActivity : Activity() {
                     val calls = msg.optJSONArray("tool_calls")
                     if (calls == null || calls.length() == 0) {
                         val content = msg.optString("content", "")
-                        history.put(JSONObject().put("role", "assistant").put("content", content))
+                        recordHistory(JSONObject().put("role", "assistant").put("content", content))
                         finalAnswer = content
                         if (taskStateMachine.state == AgentTaskState.PLANNING) {
                             moveTaskTo(AgentTaskState.EXECUTING, "Final response ready")
@@ -1087,7 +1088,7 @@ class MainActivity : Activity() {
                         }
                         break
                     }
-                    history.put(msg)
+                    recordHistory(msg)
                     moveTaskTo(AgentTaskState.EXECUTING, "Agent round $round / ${calls.length()} tool request(s)")
                     for (i in 0 until calls.length()) {
                         if (requestCancelled) break
@@ -1108,7 +1109,7 @@ class MainActivity : Activity() {
                                 "Action denied: the user did not approve this interaction. Do not retry."
                             }
                         } else execute(toolName, toolArgs)
-                        history.put(JSONObject()
+                        recordHistory(JSONObject()
                             .put("role", "tool")
                             .put("tool_call_id", call.optString("id", "tool-$round-$i"))
                             .put("content", toolResult))
