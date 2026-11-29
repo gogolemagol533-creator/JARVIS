@@ -52,6 +52,11 @@ class VoiceInteractionController(
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
     }
 
+    fun pause() {
+        handler.removeCallbacks(restartRunnable)
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+    }
+
     fun resume() {
         if (listening && !destroyed) {
             handler.removeCallbacks(restartRunnable)
@@ -136,10 +141,14 @@ class VoiceInteractionController(
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
         override fun onError(error: Int) {
-            if (listening && !destroyed) {
-                callbacks.onStatus(errorLabel(error))
-                scheduleRetry()
+            if (!listening || destroyed) return
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                listening = false
+                callbacks.onSpeechEngineUnavailable("Microphone permission is required")
+                return
             }
+            callbacks.onStatus(errorLabel(error))
+            scheduleRetry()
         }
         override fun onResults(results: Bundle?) {
             if (!listening || destroyed) return
