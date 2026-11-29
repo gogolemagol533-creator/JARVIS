@@ -55,7 +55,19 @@ Branch: `main`
 - Added provider-safe HTTP error messages for auth, endpoint/model, timeout, rate limit, and server errors; raw response bodies are not shown.
 - Added a bounded one-retry policy for transient model discovery GET failures (5xx/network I/O); chat POST requests are intentionally not replayed automatically.
 - Expanded configuration tests and added retry-policy tests.
-- Latest-source workflow run #31: [`46237833798`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46237833798), conclusion success. Unit tests, debug APK assembly, APK verification, and artifact upload all passed on commit `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6` (same app source as `d447d7b15a617347b3e7f7525734462ac79986cc; documentation-only commit afterward).
+- Latest-source workflow run #31: [`46237833798`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46237833798), conclusion success. Unit tests, debug APK assembly, APK verification, and artifact upload all passed on commit `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6` (same app source as `d447d7b15a617347b3e7f7525734462ac79986cc`; documentation-only commit afterward).
+
+## Phase 3 CI verification
+- Workflow run: [#31 — `46237833798`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46237833798).
+- Verified commit: `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6` (documentation-only commit; application source identical to `d447d7b15a617347b3e7f7525734462ac79986cc`).
+- Unit tests: success.
+- Debug APK assembly: success.
+- APK archive, application ID/components, DEX presence, and debug signature verification: success.
+- Artifact: `JARVIS-debug-apk`, ID `15300279771`, valid until 2026-12-13.
+- Extracted APK size: 2,087,743 bytes.
+- Independently extracted and ZIP-tested APK; SHA-256: `2dd2ced3276439cbd18850f95a9b1ff269e35577d2c9f97ff99ebd0ce43b001f`.
+- Physical-device installation and live provider testing remain unverified.
+
 
 ## Actual current application architecture
 - `MainActivity.kt`: still contains UI, API request orchestration/body construction, speech recognition activity, TTS, chat history and tool dispatch. API HTTP transport is extracted into `OpenAiCompatibleClient`; a complete MVVM/repository migration remains.
@@ -65,7 +77,6 @@ Branch: `main`
 
 ## Known issues / remaining work
 1. Live provider integration and streamed tool-call compatibility have not been tested with a configured API account on a physical device.
-2. Live provider integration and streamed tool-call compatibility have not been tested with a configured API on a physical device.
 3. Current Activity does not yet consume the new task state machine; bounded multi-round planning, post-action observation, and independent verification remain pending.
 4. Accessibility results are not consistently followed by a fresh screen observation and postcondition check.
 5. Safety is currently expressed in prompt text; no hardcoded central confirmation gate exists yet.
@@ -96,4 +107,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | Current pipeline runs tests, builds, validates, and uploads APK; PR trigger not yet exercised |
 
 ## Next action
-Proceed to Phase 3 by extracting API configuration and model discovery into a testable repository/service boundary. Prioritize secure API-key storage and safe error handling. Do not rewrite the entire Activity in one pass.
+Proceed to Phase 4 — voice system. Inspect existing speech-recognition and TTS paths, preserve working behavior, and implement/test the voice lifecycle improvements incrementally. Do not rewrite the Activity in one pass.

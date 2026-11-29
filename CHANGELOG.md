@@ -11,7 +11,7 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 - Added configurable temperature, maximum response tokens, connect/response timeout, and streaming preference.
 - Added SSE streaming to the conversation UI, streamed tool-call assembly, and request cancellation.
 - Added one bounded retry for transient model-list GET failures; chat requests are not replayed.
-- Expanded validator/retry unit tests. Latest-source workflow run #31 (`46237833798`) passed tests, debug build, APK package/component/DEX/archive/signature verification, and artifact upload. Downloaded APK was independently inspected and ZIP integrity verified.
+- Expanded validator/retry unit tests. Latest-source workflow run #31 (`46237833798`) passed tests, debug build, APK package/component/DEX/archive/signature verification, and artifact upload. Downloaded APK (2,087,743 bytes) was independently inspected and ZIP integrity verified; SHA-256 `2dd2ced3276439cbd18850f95a9b1ff269e35577d2c9f97ff99ebd0ce43b001f`.
 
 ## [Unreleased]
 
