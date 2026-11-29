@@ -2,7 +2,7 @@ package com.ahmad.jarvis.core.ai
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.assertNotNull
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class ApiConfigurationValidatorTest {
@@ -36,3 +36,5 @@ class ApiConfigurationValidatorTest {
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 0, 60_000)))
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 15_000, 999_999)))
     }
+
+}
