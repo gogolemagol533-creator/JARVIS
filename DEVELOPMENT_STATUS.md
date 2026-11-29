@@ -12,6 +12,7 @@ Branch: `main`
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to floating-assistant service design. Physical-device voice testing remains pending.**
 - **Phase 5 — Command center/task-state integration: implementation and CI verified, run #66 successful.**
 - **Phase 6 — Accessibility and Android interaction: implementation complete and CI verified; physical-device testing remains pending.**
+- **Phase 7 — Autonomous Agent: bounded multi-round loop, centralized tool-risk classification, confirmation dialog for sensitive interactions, denial-stop behavior, and CI verification completed; device testing pending.
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
 - Phase 6 CI run #96 `46243437638` passed unit tests, APK build, package/component/DEX/archive/signature validation, and artifact upload.
@@ -58,12 +59,11 @@ Branch: `main`
 
 ## Known issues / remaining work
 1. Live API/provider behavior and tool-call compatibility need physical-device testing.
-2. Multi-round bounded agent planning and tool-loop orchestration remain incomplete.
-3. Accessibility click dispatch is not yet followed by a robust event-driven wait and post-action snapshot verification.
-4. Sensitive-action confirmation is not yet enforced by a central policy engine.
-5. Wake-word/background listening remains deferred; system TTS voice depends on installed Android voices.
-6. Persistent memory and conversation history, floating overlay, Compose, repository/ViewModel architecture, and UI localization remain pending.
-7. No physical-device test has been evidenced.
+2. Accessibility actions are dispatched but do not yet have robust event-driven waits and independent post-action snapshot verification.
+3. Navigation actions (launch_app/back/home) are intentionally classified separately from sensitive interaction confirmations; review on-device behavior.
+4. Wake-word/background listening remains deferred; system TTS voice depends on installed Android voices.
+5. Persistent memory and conversation history, floating overlay, Compose, repository/ViewModel architecture, and UI localization remain pending.
+6. No physical-device test has been evidenced.
 
 ## Phase tracker
 | Phase | Status | Notes |
@@ -75,7 +75,7 @@ Branch: `main`
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop; background/wake-word and device test deferred |
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
 | 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
-| 7 — Autonomous agent | In progress | Bounded multi-round agent loop integrated into Android chat (6 rounds / 10 tools max), with sequential feedback, cancellation and exception handling; central sensitive-action confirmation remains pending |
+| 7 — Autonomous agent | Complete (CI verified; device test pending) | 6 rounds / 10 tool calls; sequential tool feedback, cancellation/error handling, policy-classified confirmations for sensitive UI actions, and stop-on-denial behavior |
 | 8 — Floating assistant | Pending | Overlay and compliant foreground service |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
@@ -86,4 +86,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Phase 6: verify corrected matcher tests/build and tighten accessibility safety. Phase 7 started with the tested budget foundation; next integrate a bounded multi-round tool orchestration loop and explicit action-confirmation policy.
+Begin Phase 8 — Floating Assistant, while preserving the explicit note that Phase 7 and prior phases still need physical-device testing.
