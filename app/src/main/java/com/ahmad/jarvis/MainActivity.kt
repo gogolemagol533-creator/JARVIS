@@ -107,6 +107,7 @@ class MainActivity : Activity() {
 
         applyWindowBranding()
         buildUi()
+        renderSavedConversation()
 
         if (!prefs.getBoolean("onboarding_complete", false)) {
             window.decorView.post { showOnboarding(0) }
@@ -1046,6 +1047,22 @@ class MainActivity : Activity() {
         prefs.edit().putString("conversation_history_json", serialized).apply()
         history.put(JSONObject(message.toString()))
         while (history.length() > 160) history.remove(0)
+    }
+
+    private fun renderSavedConversation() {
+        if (!::transcript.isInitialized || history.length() == 0) return
+        val lines = mutableListOf<String>()
+        for (i in 0 until history.length()) {
+            val entry = history.optJSONObject(i) ?: continue
+            val role = entry.optString("role", "")
+            val text = entry.optString("content", "")
+            when (role) {
+                "user" -> if (text.isNotBlank()) lines.add("You: $text")
+                "assistant" -> if (text.isNotBlank()) lines.add("JARVIS: $text")
+                "tool" -> if (text.isNotBlank()) lines.add("TOOL: $text")
+            }
+        }
+        transcript.text = lines.joinToString("\\n\\n").takeLast(12000)
     }
 
     private fun showConversationHistoryDialog() {
