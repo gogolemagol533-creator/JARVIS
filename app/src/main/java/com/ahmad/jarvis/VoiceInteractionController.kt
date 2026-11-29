@@ -55,7 +55,8 @@ class VoiceInteractionController(
     fun resume() {
         if (listening && !destroyed) {
             handler.removeCallbacks(restartRunnable)
-            beginRecognition()
+            try { speechRecognizer?.cancel() } catch (_: Exception) {}
+            handler.postDelayed(restartRunnable, 350)
         }
     }
 
