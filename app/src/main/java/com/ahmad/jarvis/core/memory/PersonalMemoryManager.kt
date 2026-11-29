@@ -19,6 +19,7 @@ class PersonalMemoryManager(
 
     fun add(text: String, id: String): Boolean {
         val normalized = text.trim().take(maxTextLength)
+        if (id.isBlank() || entries.any { it.id == id }) return false
         if (normalized.isBlank() || entries.size >= maxEntries) return false
         if (entries.any { it.text.equals(normalized, ignoreCase = true) }) return false
         entries.add(PersonalMemoryEntry(id = id, text = normalized))
