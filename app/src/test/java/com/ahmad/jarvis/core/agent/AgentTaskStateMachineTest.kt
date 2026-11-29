@@ -70,6 +70,32 @@ class AgentTaskStateMachineTest {
     }
 
     @Test
+    fun conversationalTaskCanReachCompletionThroughVerification() {
+        val machine = AgentTaskStateMachine()
+
+        machine.start()
+        machine.transitionTo(AgentTaskState.PLANNING)
+        machine.transitionTo(AgentTaskState.EXECUTING)
+        machine.transitionTo(AgentTaskState.VERIFYING)
+        machine.transitionTo(AgentTaskState.COMPLETED)
+
+        assertEquals(AgentTaskState.COMPLETED, machine.state)
+    }
+
+    @Test
+    fun taskCanFailDuringPlanningAndBeResetForNextRequest() {
+        val machine = AgentTaskStateMachine()
+
+        machine.start()
+        machine.transitionTo(AgentTaskState.PLANNING)
+        machine.transitionTo(AgentTaskState.FAILED)
+        machine.reset()
+        machine.start()
+
+        assertEquals(AgentTaskState.UNDERSTANDING, machine.state)
+    }
+
+    @Test
     fun activeTaskCannotBeReset() {
         val machine = AgentTaskStateMachine()
         machine.start()
