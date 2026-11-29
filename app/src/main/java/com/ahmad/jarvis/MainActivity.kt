@@ -856,124 +856,84 @@ class MainActivity : Activity() {
     private fun sendToAi(user: String) {
 
         if (processing) return
-
         processing = true
         if (listening) voiceController.pause()
         beginTask()
-        moveTaskTo(AgentTaskState.PLANNING, "Preparing AI plan")
+        moveTaskTo(AgentTaskState.PLANNING, "Preparing bounded agent loop")
+        runOnUiThread { status.text = "PROCESSING  /  AGENT LOOP" }
 
-        runOnUiThread {
-            status.text = "PROCESSING  /  WAITING FOR AI RESPONSE"
-        }
-
-        history.put(
-            JSONObject()
-                .put("role", "user")
-                .put("content", user)
-        )
-
+        history.put(JSONObject().put("role", "user").put("content", user))
         thread {
-
             try {
-
-                val body = JSONObject()
-                    .put("model", selectedModel())
-                    .put("messages", buildMessages())
-                    .put("tools", tools())
-                    .put("tool_choice", "auto")
-                    .put("temperature", modelTemperature)
-                    .put("max_tokens", maxResponseTokens)
-
                 requestCancelled = false
                 runOnUiThread { cancelRequestButton.visibility = View.VISIBLE }
                 streamingText.setLength(0)
-                val response = post(body)
-
-                val msg = response
-                    .getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-
-                val content = msg.optString("content", "")
-                val calls = msg.optJSONArray("tool_calls")
-
-                if (calls != null && calls.length() > 0) {
-
+                val maxRounds = 6
+                val maxToolCalls = 10
+                var toolCount = 0
+                var finalAnswer: String? = null
+                for (round in 1..maxRounds) {
+                    if (requestCancelled) break
+                    val body = JSONObject()
+                        .put("model", selectedModel())
+                        .put("messages", buildMessages())
+                        .put("tools", tools())
+                        .put("tool_choice", "auto")
+                        .put("temperature", modelTemperature)
+                        .put("max_tokens", maxResponseTokens)
+                    val response = post(body)
+                    val msg = response.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+                    val calls = msg.optJSONArray("tool_calls")
+                    if (calls == null || calls.length() == 0) {
+                        val content = msg.optString("content", "")
+                        history.put(JSONObject().put("role", "assistant").put("content", content))
+                        finalAnswer = content
+                        if (taskStateMachine.state == AgentTaskState.PLANNING || taskStateMachine.state == AgentTaskState.EXECUTING) {
+                            moveTaskTo(AgentTaskState.VERIFYING, "Reviewing final response")
+                        }
+                        break
+                    }
                     history.put(msg)
-                    moveTaskTo(AgentTaskState.EXECUTING, "Executing ${calls.length()} device action(s)")
-
+                    moveTaskTo(AgentTaskState.EXECUTING, "Agent round $round / ${calls.length()} tool request(s)")
                     for (i in 0 until calls.length()) {
-
+                        if (requestCancelled) break
+                        if (toolCount >= maxToolCalls) {
+                            finalAnswer = "به سقف اجرای ابزارها رسیدم؛ برای جلوگیری از اجرای نامحدود، وظیفه متوقف شد."
+                            break
+                        }
                         val call = calls.getJSONObject(i)
                         val fn = call.getJSONObject("function")
-
-                        val toolName = fn.getString("name")
-                        moveTaskTo(AgentTaskState.EXECUTING, "Action ${i + 1}/${calls.length()}: $toolName")
-                        val result = execute(
-                            toolName,
-                            JSONObject(fn.optString("arguments", "{}"))
-                        )
-
-                        history.put(
-                            JSONObject()
-                                .put("role", "tool")
-                                .put("tool_call_id", call.getString("id"))
-                                .put("content", result)
-                        )
+                        val toolName = fn.optString("name", "")
+                        toolCount++
+                        moveTaskTo(AgentTaskState.EXECUTING, "Tool $toolCount/$maxToolCalls: $toolName")
+                        val toolResult = execute(toolName, JSONObject(fn.optString("arguments", "{}")))
+                        history.put(JSONObject()
+                            .put("role", "tool")
+                            .put("tool_call_id", call.optString("id", "tool-$round-$i"))
+                            .put("content", toolResult))
                     }
-
-                    moveTaskTo(AgentTaskState.VERIFYING, "Reviewing action results")
-                    val follow = post(
-                        JSONObject()
-                                    .put("model", selectedModel())
-                            .put("messages", buildMessages())
-                            .put("temperature", modelTemperature)
-                            .put("max_tokens", maxResponseTokens)
-                    )
-
-                    val finalMsg = follow
-                        .getJSONArray("choices")
-                        .getJSONObject(0)
-                        .getJSONObject("message")
-                        .optString("content", "")
-
-                    history.put(
-                        JSONObject()
-                            .put("role", "assistant")
-                            .put("content", finalMsg)
-                    )
-
-                    append("JARVIS: $finalMsg")
-                    speak(finalMsg)
-                    moveTaskTo(AgentTaskState.COMPLETED, "Task completed")
-
-                } else {
-
-                    history.put(
-                        JSONObject()
-                            .put("role", "assistant")
-                            .put("content", content)
-                    )
-
-                    moveTaskTo(AgentTaskState.EXECUTING, "Generating assistant response")
-                    moveTaskTo(AgentTaskState.VERIFYING, "Checking response state")
-                    append("JARVIS: $content")
-                    speak(content)
-                    moveTaskTo(AgentTaskState.COMPLETED, "Response ready")
+                    if (finalAnswer != null || requestCancelled) break
+                    if (round == maxRounds) {
+                        finalAnswer = "به سقف دورهای تصمیم‌گیری رسیدم؛ برای جلوگیری از حلقه نامحدود، وظیفه متوقف شد."
+                        break
+                    }
+                    moveTaskTo(AgentTaskState.VERIFYING, "Reviewing tool results before next agent round")
                 }
-
-            } catch (e: Exception) {
-
                 if (requestCancelled) {
                     safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
+                    append("Task cancelled.")
                 } else {
-                    safelyEndTask(AgentTaskState.FAILED, "Task failed")
+                    val answer = finalAnswer ?: "Task stopped safely."
+                    append("JARVIS: $answer")
+                    speak(answer)
+                    if (!taskStateMachine.state.isTerminal) moveTaskTo(AgentTaskState.COMPLETED, "Agent task finished")
                 }
+            } catch (e: Exception) {
+                if (requestCancelled) safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
+                else safelyEndTask(AgentTaskState.FAILED, "Task failed")
                 append(if (requestCancelled) "Request cancelled." else "Error: ${e.message}")
                 speak("مشکلی در ارتباط با سرویس پیش آمد")
-
             } finally {
-
                 processing = false
                 runOnUiThread {
                     cancelRequestButton.visibility = View.GONE
@@ -981,8 +941,6 @@ class MainActivity : Activity() {
                     streamingPreview.text = ""
                     streamingText.setLength(0)
                 }
-
-                // Voice resumes when the queued TTS utterance finishes.
             }
         }
     }
