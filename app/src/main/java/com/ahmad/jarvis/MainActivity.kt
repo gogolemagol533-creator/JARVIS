@@ -916,7 +916,10 @@ class MainActivity : Activity() {
                         val toolArgs = JSONObject(fn.optString("arguments", "{}"))
                         val toolResult = if (AgentToolSafetyPolicy.requiresUserConfirmation(toolName)) {
                             if (requestToolConfirmation(toolName, toolArgs)) execute(toolName, toolArgs)
-                            else "Action denied: the user did not approve this interaction. Do not retry the same action."
+                            else {
+                                finalAnswer = "عملیات حساس به درخواست شما تأیید نشد؛ ادامه اجرای آن متوقف شد."
+                                "Action denied: the user did not approve this interaction. Do not retry."
+                            }
                         } else execute(toolName, toolArgs)
                         history.put(JSONObject()
                             .put("role", "tool")
