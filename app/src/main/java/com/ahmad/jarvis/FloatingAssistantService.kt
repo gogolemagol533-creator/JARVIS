@@ -41,7 +41,7 @@ class FloatingAssistantService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { removeOverlay(); stopSelf(); return START_NOT_STICKY }
-            ACTION_OPEN -> openMainActivity()
+            ACTION_OPEN -> { openMainActivity(); return START_NOT_STICKY }
         }
         return START_STICKY
     }
@@ -107,6 +107,11 @@ class FloatingAssistantService : Service() {
             setOnClickListener { openMainActivity() }
         }
         panel.addView(launch, LinearLayout.LayoutParams(-1, dp(46)))
+        val dock = textButton("DOCK TO NEAREST EDGE", Color.rgb(32, 46, 57)).apply {
+            setTextColor(Color.rgb(205, 220, 228))
+            setOnClickListener { dockOrbToNearestEdge(); togglePanel(false) }
+        }
+        panel.addView(dock, LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(8) })
         val hide = textButton("HIDE FLOATING BUBBLE", Color.rgb(40, 54, 65)).apply {
             setTextColor(Color.rgb(220, 230, 235))
             setOnClickListener { togglePanel(false); stopSelf() }
@@ -150,8 +155,9 @@ class FloatingAssistantService : Service() {
                     val dy = (event.rawY - downY).toInt()
                     if (kotlin.math.abs(dx) > dp(5) || kotlin.math.abs(dy) > dp(5)) moved = true
                     if (moved) {
-                        orbParams.x = (startX - dx).coerceAtLeast(0)
-                        orbParams.y = (startY - dy).coerceAtLeast(0)
+                        orbParams.x = startX - dx
+                        orbParams.y = startY - dy
+                        clampOrbPosition()
                         try { windowManager.updateViewLayout(v, orbParams) } catch (_: Exception) {}
                     }
                     true
@@ -163,6 +169,21 @@ class FloatingAssistantService : Service() {
                 else -> true
             }
         }
+    }
+
+    /** Keep the overlay reachable after drags and display-size changes. */
+    private fun clampOrbPosition() {
+        val metrics = resources.displayMetrics
+        orbParams.x = orbParams.x.coerceIn(0, (metrics.widthPixels - orbParams.width).coerceAtLeast(0))
+        orbParams.y = orbParams.y.coerceIn(0, (metrics.heightPixels - orbParams.height).coerceAtLeast(0))
+    }
+
+    private fun dockOrbToNearestEdge() {
+        val metrics = resources.displayMetrics
+        val maxX = (metrics.widthPixels - orbParams.width).coerceAtLeast(0)
+        orbParams.x = if (orbParams.x + orbParams.width / 2 < metrics.widthPixels / 2) 0 else maxX
+        clampOrbPosition()
+        try { orbView?.let { windowManager.updateViewLayout(it, orbParams) } } catch (_: Exception) {}
     }
 
     private fun openMainActivity() {
