@@ -8,9 +8,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -23,7 +20,7 @@ import com.ahmad.jarvis.core.ai.SecureApiKeyStore
 import java.util.Locale
 import kotlin.concurrent.thread
 
-class MainActivity : Activity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var secureApiKeyStore: SecureApiKeyStore
@@ -50,11 +47,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var models = mutableListOf<String>()
     private var listening = false
     private var processing = false
-    private var tts: TextToSpeech? = null
+    private lateinit var voiceController: VoiceInteractionController
 
     private val history = JSONArray()
 
-    private val REQ_SPEECH = 101
     private val REQ_MIC = 102
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +70,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         maxResponseTokens = prefs.getInt("max_response_tokens", 2048).coerceIn(1, 128000)
         streamingEnabled = prefs.getBoolean("streaming_enabled", true)
         manualModelId = prefs.getString("manual_model_id", "").orEmpty()
-        tts = TextToSpeech(this, this)
+        voiceController = VoiceInteractionController(this, object : VoiceInteractionController.Callbacks {
+            override fun onStatus(message: String) { if (::status.isInitialized) status.text = message }
+            override fun onFinalTranscript(text: String) {
+                if (text.isNotBlank()) {
+                    append("You: $text")
+                    sendToAi(text)
+                }
+            }
+            override fun onPartialTranscript(text: String) {
+                if (::status.isInitialized && listening && !processing) status.text = "HEARING / $text".take(160)
+            }
+            override fun onSpeechEngineUnavailable(message: String) { if (::status.isInitialized) status.text = message }
+        }).also { it.setLanguage(voiceLanguageTag) }
 
         applyWindowBranding()
         buildUi()
@@ -593,7 +601,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .setSingleChoiceItems(languages, selected) { _, which ->
                         voiceLanguageTag = if (which == 1) "en-US" else "fa-IR"
                         savePrefs()
-                        tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
+                        voiceController.setLanguage(voiceLanguageTag)
                     }
                     .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(2) }
                     .setNegativeButton("SKIP") { _, _ -> showOnboarding(2) }
@@ -707,7 +715,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     else -> "concise"
                 }
                 savePrefs()
-                tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
+                voiceController.setLanguage(voiceLanguageTag)
                 dialog.dismiss()
                 status.text = "PREFERENCES SAVED  /  ${voiceLanguageLabel().uppercase(Locale.ROOT)}"
             }
@@ -774,106 +782,40 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startListening() {
-
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                arrayOf(Manifest.permission.RECORD_AUDIO),
-                REQ_MIC
-            )
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            status.text = "MICROPHONE PERMISSION REQUIRED"
             return
         }
-
         listening = true
         startBtn.text = "STOP LISTENING"
         startBtn.setBackground(roundedBackground(COLOR_SURFACE_ALT, 14, COLOR_ACCENT))
         startBtn.setTextColor(COLOR_ACCENT)
-        status.text = "LISTENING  /  SPEECH RECOGNITION ACTIVE"
-
-        listenOnce()
+        status.text = "LISTENING / SPEECH RECOGNITION ACTIVE"
+        voiceController.start()
     }
 
     private fun stopListening() {
         listening = false
+        voiceController.stop()
         startBtn.text = "START LISTENING"
         startBtn.setBackground(roundedBackground(COLOR_ACCENT, 14))
         startBtn.setTextColor(COLOR_BUTTON_TEXT)
-        status.text = "SYSTEM READY  /  IDLE"
+        status.text = "SYSTEM READY / IDLE"
     }
 
-    private fun listenOnce() {
-
-        if (!listening || processing) return
-
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.text = "Speech recognition unavailable on this device"
-            stopListening()
-            return
-        }
-
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE,
-                voiceLanguageTag
-            )
-
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-
-            putExtra(
-                RecognizerIntent.EXTRA_PROMPT,
-                "JARVIS listening"
-            )
-
-            putExtra(
-                RecognizerIntent.EXTRA_MAX_RESULTS,
-                3
-            )
-        }
-
-        try {
-            startActivityForResult(intent, REQ_SPEECH)
-        } catch (e: Exception) {
-            status.text = "Speech error: ${e.message}"
-            stopListening()
-        }
-    }
-
-    @Deprecated("Legacy callback")
-    override fun onActivityResult(
+    override fun onRequestPermissionsResult(
         requestCode: Int,
-        resultCode: Int,
-        data: Intent?
+        permissions: Array<out String>,
+        grantResults: IntArray
     ) {
-
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (requestCode == REQ_SPEECH) {
-
-            if (!listening) return
-
-            if (resultCode == RESULT_OK) {
-
-                val words =
-                    data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                        ?.firstOrNull()
-                        .orEmpty()
-
-                if (words.isNotBlank()) {
-
-                    append("You: $words")
-                    sendToAi(words)
-
-                } else if (listening) {
-
-                    listenOnce()
-                }
-
-            } else if (listening) {
-
-                listenOnce()
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                startListening()
+            } else {
+                status.text = "MICROPHONE PERMISSION DENIED"
+                listening = false
             }
         }
     }
@@ -887,33 +829,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    override fun onInit(code: Int) {
-
-        if (code == TextToSpeech.SUCCESS) {
-
-            val result = tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
-
-            if (result == TextToSpeech.LANG_MISSING_DATA ||
-                result == TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                runOnUiThread {
-                    status.text = "${voiceLanguageLabel()} TTS is not supported by current voice engine"
-                }
-            }
-        }
-    }
-
     private fun speak(s: String) {
-
-        runOnUiThread {
-
-            tts?.speak(
-                s,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "jarvis"
-            )
-        }
+        runOnUiThread { voiceController.speak(s) }
     }
 
     private fun sendToAi(user: String) {
@@ -1035,7 +952,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                         transcript.postDelayed({
                             if (listening && !processing) {
-                                listenOnce()
+                                voiceController.resume()
                             }
                         }, 1200)
                     }
@@ -1268,13 +1185,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    override fun onPause() {
+        if (listening) voiceController.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (listening && !processing) voiceController.resume()
+    }
+
     override fun onDestroy() {
 
         listening = false
         processing = false
 
-        tts?.stop()
-        tts?.shutdown()
+        voiceController.shutdown()
 
         super.onDestroy()
     }
