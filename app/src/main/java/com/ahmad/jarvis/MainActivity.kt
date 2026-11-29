@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -262,6 +263,16 @@ class MainActivity : Activity() {
         }
         content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(46)))
 
+        addGap(content, 8)
+        val floatingButton = makeActionButton(
+            "ENABLE FLOATING ASSISTANT",
+            COLOR_ACCENT,
+            COLOR_BUTTON_TEXT
+        ).apply {
+            setOnClickListener { enableFloatingAssistant() }
+        }
+        content.addView(floatingButton, LinearLayout.LayoutParams(-1, dp(48)))
+
         addGap(content, 18)
         val activityCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -302,6 +313,31 @@ class MainActivity : Activity() {
         )
 
         setContentView(scroll)
+    }
+
+    private fun enableFloatingAssistant() {
+        if (!Settings.canDrawOverlays(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Floating Assistant Permission")
+                .setMessage("JARVIS needs permission to display a small floating shortcut over other apps. It will not start background microphone listening.")
+                .setPositiveButton("OPEN SETTINGS") { _, _ ->
+                    try {
+                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    }
+                }
+                .setNegativeButton("CANCEL", null)
+                .show()
+            return
+        }
+        val serviceIntent = Intent(this, FloatingAssistantService::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+        status.text = "FLOATING ASSISTANT REQUESTED"
     }
 
     private fun applyWindowBranding() {
