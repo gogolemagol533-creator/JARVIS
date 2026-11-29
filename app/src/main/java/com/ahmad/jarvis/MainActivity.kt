@@ -1060,7 +1060,7 @@ class MainActivity : Activity() {
                     .setNegativeButton("CANCEL", null)
                     .setPositiveButton("CLEAR") { _, _ ->
                         conversationHistory.clear()
-                        history.clear()
+                        while (history.length() > 0) history.remove(history.length() - 1)
                         prefs.edit().putString("conversation_history_json", "[]").apply()
                         if (::transcript.isInitialized) transcript.text = "Conversation history cleared."
                         status.text = "HISTORY CLEARED"
