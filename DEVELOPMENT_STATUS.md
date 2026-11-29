@@ -11,10 +11,10 @@ Branch: `main`
 - **Phase 3 — AI engine and API management: implementation and CI verification completed.**
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to floating-assistant service design. Physical-device voice testing remains pending.**
 - **Phase 5 — Command center/task-state integration: implementation and CI verified, run #66 successful.**
-- **Phase 6 — Accessibility and Android interaction: implementation underway; bounded tree inspection and semantic label-click are implemented. CI #78 exposed one incorrect test expectation (exact-match priority); corrected and rerun #79 queued.**
+- **Phase 6 — Accessibility and Android interaction: implementation complete and CI verified; physical-device testing remains pending.**
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
-- Phase 6 CI #78 `46240814374` failed one matcher test; fixed test in commit `c22e3b7e351dacbf2e047a55240f8abab837f93d`, CI #79 `46242147306` queued.
+- Phase 6 CI run #96 `46243437638` passed unit tests, APK build, package/component/DEX/archive/signature validation, and artifact upload.
 
 ## Phase 0 / 1 baseline
 - Permanent project instructions and baseline status were introduced in commit `a6cd94583d5a376342e57dd8a2f11981d536dcdd`.
@@ -42,7 +42,7 @@ Branch: `main`
 - CI run #66 (`46239636912`) succeeded.
 - Known limitation: VERIFYING currently represents model review of action/tool results, not independent post-action observation or proof.
 
-## Phase 6 — Accessibility and Android interaction (in progress)
+## Phase 6 — Accessibility and Android interaction (implementation + CI complete; device review pending)
 - Added bounded accessibility tree traversal (up to 350 nodes and 12,000 characters) with accessible labels, widget class, and click/edit/scroll flags.
 - Added semantic click-by-label tool: exact label takes priority; unique partial label is accepted; ambiguous labels are rejected rather than guessed. Click dispatch is explicitly reported as dispatched, not guaranteed completed; inspect again to confirm.
 - Text entry is still limited to the currently focused editable field. Coordinate tap and swipe remain available as fallback.
@@ -74,7 +74,7 @@ Branch: `main`
 | 3 — AI engine and API management | Complete (CI verified) | Secure key, model discovery, settings, streaming, cancel |
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop; background/wake-word and device test deferred |
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
-| 6 — Accessibility and Android interaction | In progress | Bounded screen inspection, semantic unique-label click; CI #78 failed on test expectation, #79 queued |
+| 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
 | 7 — Autonomous agent | In progress | Added bounded multi-round engine, monotonic budgets, sequential tool result feedback, approval callback for consequential tools, cancellation checks, exception containment; integration into Android chat still pending |
 | 8 — Floating assistant | Pending | Overlay and compliant foreground service |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
