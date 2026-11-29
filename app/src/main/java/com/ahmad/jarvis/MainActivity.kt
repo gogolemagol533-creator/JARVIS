@@ -1490,7 +1490,7 @@ class MainActivity : Activity() {
         if (!activityInForeground || isFinishing || isDestroyed) return false
         val latch = CountDownLatch(1)
         var approved = false
-        val details = args.toString().take(500)
+        val details = args.toString()
         runOnUiThread {
             if (!activityInForeground || isFinishing || isDestroyed) {
                 latch.countDown()
