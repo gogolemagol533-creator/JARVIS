@@ -46,7 +46,7 @@ See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verifi
 
 The GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, builds the debug APK, checks APK integrity and required manifest components, verifies the debug signature, and uploads the APK only after validation. It runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
 
-Latest Phase 2 verified build: [GitHub Actions run #11](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46236733292). Phase 3 verification is tracked in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+Latest Phase 3 source build and verification: [GitHub Actions run #31](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46237833798), source app commit `d447d7b15a617347b3e7f7525734462ac79986cc` (docs-only commit `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6` followed). The APK artifact is `JARVIS-debug-apk`, artifact ID `15300279771`. Downloaded APK SHA-256: `2dd2ced3276439cbd18850f95a9b1ff269e35577d2c9f97ff99ebd0ce43b001f`; archive integrity was independently verified.
 
 The repository has no checked-in Gradle Wrapper; CI installs Gradle 8.9 directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for a CI build.
 
