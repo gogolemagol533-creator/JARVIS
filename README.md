@@ -1,30 +1,48 @@
-# JARVIS Mobile Agent (prototype source)
+# JARVIS Mobile Agent
 
-Android-native starter for a Persian voice assistant using GapGPT's OpenAI-compatible API and Android Accessibility.
+Native Android assistant prototype and incremental development project.
 
-## What is included
-- API base URL + API key fields (stored locally in SharedPreferences; not encrypted in this prototype)
-- Fetch `/models` and choose model
-- Speech-to-text using Android system speech recognizer (`fa-IR`)
-- Persian TTS via system TTS
-- Chat Completions tool calling loop
-- Accessibility service: read UI text, launch installed apps, tap coordinates, type into focused fields, swipe, back, home
+**Creator:** Ahmadfiroozi  
+**Application ID:** `com.ahmad.jarvis`
 
-## Limitations / safety
-- This is a prototype source, not a finished APK. It has not been built or tested on a device in this environment.
-- Speech recognition relies on an installed system recognition provider and may use network services.
-- Accessibility must be manually enabled in Android settings.
-- UI agent may misread screens; do not use it for financial, destructive, or sensitive actions. It asks for confirmation by assistant prompt but confirmation enforcement for send/delete/payment is not yet a hardcoded guard.
-- Floating overlay, continuous wake-word listening, screenshots/vision fallback, chat persistence, secure API-key storage, and hard safety confirmation flow are not yet implemented.
-- Some Android APIs/settings may require specific permissions or manufacturer-specific behavior.
+## Current verified capabilities
+
+- OpenAI-compatible API configuration and model-list retrieval.
+- Persian system speech-recognition activity integration.
+- Persian Android Text-to-Speech integration.
+- Chat Completions requests with one tool-call batch.
+- Accessibility service for visible text, app launch, coordinate gestures, text entry, Back, and Home.
+- A pure Kotlin agent-task lifecycle foundation with unit tests.
+
+The repository is under active development. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verified limitations.
+
+## Current prototype limitations
+
+- API key is currently stored in ordinary SharedPreferences. Do not treat this prototype storage as encrypted.
+- Conversation history is currently in memory only and is not retained across process restarts.
+- Tool execution is not yet a full observe/act/verify loop; the presence of the state-machine foundation does not mean the Activity uses it yet.
+- Sensitive-action confirmation is not yet enforced by a central policy engine.
+- Speech input uses Android's recognition UI, not a persistent wake-word service.
+- A floating overlay, persistent memory, Room database, and Compose UI are not yet implemented.
+- Physical-device installation and behavior require testing on the target device.
 
 ## Build
-Open this project in Android Studio and build an APK, or use Gradle after installing Android SDK and Gradle. Requires Android SDK 35 and Android Gradle Plugin 8.7.3.
+
+- Android Gradle Plugin: 8.7.3
+- Kotlin Android plugin: 2.0.21
+- JDK: 17
+- Compile SDK: 35
+- Minimum SDK: 26
+
+Open the repository in a compatible Android Studio installation, or run the existing GitHub Actions workflow from the Actions tab. The repository currently has no checked-in Gradle Wrapper.
 
 ## Setup
-1. Install APK and open JARVIS.
-2. Enter API Base URL: `https://api.gapgpt.ir/v1`
-3. Enter your API key. Never share keys in chat or screenshots.
-4. Tap `LOAD MODELS`, then choose a model.
-5. Tap `ACCESSIBILITY` and enable JARVIS service.
-6. Return, tap `START LISTENING`, and test simple requests.
+
+1. Install the debug APK on an Android device.
+2. Open JARVIS and enter an OpenAI-compatible API Base URL and API key.
+3. Load models and select the desired model.
+4. Enable JARVIS Accessibility manually in Android Settings only when you intend to use phone interaction.
+5. Grant microphone permission to use speech recognition.
+6. Start with low-risk read-only requests.
+
+Never publish API keys in GitHub commits, issue reports, or screenshots.

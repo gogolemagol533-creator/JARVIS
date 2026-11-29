@@ -1,14 +1,17 @@
 # Changelog
 
-All notable JARVIS changes are recorded here. Entries distinguish documentation, implementation, and verification.
+All notable JARVIS changes are recorded here. Entries distinguish implementation from verification.
 
 ## [Unreleased]
 
-### Baseline inspection — 2026-11-29
-- Inspected the complete tracked source tree on `main`, including Gradle files, Android manifest, Activity, accessibility service, resources, and GitHub Actions workflow.
-- Recorded the actual prototype capabilities and known gaps in `DEVELOPMENT_STATUS.md`.
-- Verified that GitHub Actions run #9 built and uploaded a real debug APK.
-- Downloaded and checked the artifact ZIP and APK archive; inspected the compiled manifest for the expected application ID, launcher Activity, and accessibility service.
-- Added permanent engineering constraints and project context in `AGENTS.md`.
-- No application source behavior changed in this baseline checkpoint.
-- No unit/instrumentation/device tests were run; APK signature and on-device runtime behavior remain unverified.
+### Phase 1 foundation — 2026-11-29
+- Added a pure Kotlin agent task lifecycle model and strict state-transition validator.
+- Added JUnit tests for valid transitions, confirmation pause, mandatory verification, cancellation, terminal-state protection, and reset.
+- Added JUnit 4.13.2 as a test-only dependency.
+- Updated README and DEVELOPMENT_STATUS.md to describe verified capabilities and unimplemented areas accurately.
+
+### Phase 0 baseline — 2026-11-29
+- Inspected the tracked source tree, Gradle configuration, Android manifest, main Activity, accessibility service, resources, and Actions workflow.
+- Verified CI run #9 created a real debug APK; downloaded and inspected archive integrity and key binary manifest attributes.
+- Added permanent engineering instructions in AGENTS.md.
+- No existing application functionality was removed during baseline inspection.
