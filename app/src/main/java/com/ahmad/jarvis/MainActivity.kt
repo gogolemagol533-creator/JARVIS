@@ -26,6 +26,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var prefs: SharedPreferences
     private var apiBaseUrl: String = DEFAULT_API_BASE_URL
     private var apiKeyValue: String = ""
+    private var voiceLanguageTag: String = DEFAULT_VOICE_LANGUAGE
+    private var responseStyle: String = DEFAULT_RESPONSE_STYLE
     private lateinit var modelSpinner: Spinner
     private lateinit var status: TextView
     private lateinit var transcript: TextView
@@ -47,6 +49,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
         apiBaseUrl = prefs.getString("base", DEFAULT_API_BASE_URL) ?: DEFAULT_API_BASE_URL
         apiKeyValue = prefs.getString("key", "") ?: ""
+        voiceLanguageTag = prefs.getString("voice_language", DEFAULT_VOICE_LANGUAGE)
+            ?: DEFAULT_VOICE_LANGUAGE
+        responseStyle = prefs.getString("response_style", DEFAULT_RESPONSE_STYLE)
+            ?: DEFAULT_RESPONSE_STYLE
         tts = TextToSpeech(this, this)
 
         applyWindowBranding()
@@ -186,6 +192,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         controls.addView(accessButton, accessParams)
         content.addView(controls)
+
+        addGap(content, 10)
+        val personalizeButton = makeActionButton(
+            "VOICE & RESPONSE PREFERENCES",
+            COLOR_SURFACE,
+            COLOR_TEXT
+        ).apply {
+            setOnClickListener { showPreferencesDialog() }
+        }
+        content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(46)))
 
         addGap(content, 18)
         val activityCard = LinearLayout(this).apply {
@@ -407,18 +423,55 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         "Your personal Android AI assistant. Start with natural conversation, then enable device interaction only when you need it.\n\nCreated by Ahmadfiroozi."
                     )
                     .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(1) }
-                    .setNegativeButton("SKIP INTRO") { _, _ -> showOnboarding(2) }
+                    .setNegativeButton("SKIP INTRO") { _, _ -> showOnboarding(1) }
             }
             1 -> {
-                builder.setTitle("CONNECT YOUR AI")
-                    .setMessage(
-                        "Add an OpenAI-compatible API endpoint and key to enable real AI conversations. You can also configure this later from Setup."
-                    )
-                    .setNeutralButton("API SETTINGS") { _, _ ->
-                        showApiConfigDialog { showOnboarding(2) }
+                val languages = arrayOf("فارسی", "English")
+                val selected = if (voiceLanguageTag == "en-US") 1 else 0
+                builder.setTitle("VOICE LANGUAGE")
+                    .setMessage("Choose the language JARVIS should use for voice recognition and speech output by default.")
+                    .setSingleChoiceItems(languages, selected) { _, which ->
+                        voiceLanguageTag = if (which == 1) "en-US" else "fa-IR"
+                        savePrefs()
+                        tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
                     }
                     .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(2) }
-                    .setNegativeButton("LATER") { _, _ -> showOnboarding(2) }
+                    .setNegativeButton("SKIP") { _, _ -> showOnboarding(2) }
+            }
+            2 -> {
+                val styles = arrayOf("Concise", "Balanced", "Detailed")
+                val selected = when (responseStyle) {
+                    "balanced" -> 1
+                    "detailed" -> 2
+                    else -> 0
+                }
+                builder.setTitle("PERSONALIZE JARVIS")
+                    .setMessage("Choose how much detail JARVIS should normally use. You can change this later in Preferences.")
+                    .setSingleChoiceItems(styles, selected) { _, which ->
+                        responseStyle = when (which) {
+                            1 -> "balanced"
+                            2 -> "detailed"
+                            else -> "concise"
+                        }
+                        savePrefs()
+                    }
+                    .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(3) }
+                    .setNegativeButton("USE DEFAULT") { _, _ ->
+                        responseStyle = DEFAULT_RESPONSE_STYLE
+                        savePrefs()
+                        showOnboarding(3)
+                    }
+            }
+            3 -> {
+                builder.setTitle("CONNECT YOUR AI")
+                    .setMessage(
+                        "Add an OpenAI-compatible HTTPS API endpoint and key to enable real AI conversations. You can also configure this later from Setup."
+                    )
+                    .setNeutralButton("API SETTINGS") { _, _ ->
+                        showApiConfigDialog { showOnboarding(4) }
+                    }
+                    .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(4) }
+                    .setNegativeButton("LATER") { _, _ -> showOnboarding(4) }
             }
             else -> {
                 builder.setTitle("VOICE & DEVICE CONTROL")
@@ -441,6 +494,70 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         builder.setCancelable(true).show()
     }
 
+    private fun showPreferencesDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), 0)
+        }
+
+        form.addView(makeText("VOICE LANGUAGE", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val languageSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                arrayOf("فارسی", "English")
+            )
+            setSelection(if (voiceLanguageTag == "en-US") 1 else 0)
+        }
+        form.addView(languageSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+
+        addGap(form, 14)
+        form.addView(makeText("RESPONSE DETAIL", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val styleSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                arrayOf("Concise", "Balanced", "Detailed")
+            )
+            setSelection(
+                when (responseStyle) {
+                    "balanced" -> 1
+                    "detailed" -> 2
+                    else -> 0
+                }
+            )
+        }
+        form.addView(styleSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("JARVIS PREFERENCES")
+            .setView(form)
+            .setPositiveButton("SAVE", null)
+            .setNegativeButton("CANCEL", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                voiceLanguageTag = if (languageSpinner.selectedItemPosition == 1) "en-US" else "fa-IR"
+                responseStyle = when (styleSpinner.selectedItemPosition) {
+                    1 -> "balanced"
+                    2 -> "detailed"
+                    else -> "concise"
+                }
+                savePrefs()
+                tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
+                dialog.dismiss()
+                status.text = "PREFERENCES SAVED  /  ${voiceLanguageLabel().uppercase(Locale.ROOT)}"
+            }
+        }
+        dialog.show()
+    }
+
+    private fun voiceLanguageLabel(): String =
+        if (voiceLanguageTag == "en-US") "English" else "Persian"
+
     private fun completeOnboarding() {
         prefs.edit().putBoolean("onboarding_complete", true).apply()
     }
@@ -449,6 +566,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         prefs.edit()
             .putString("base", apiBaseUrl)
             .putString("key", apiKeyValue)
+            .putString("voice_language", voiceLanguageTag)
+            .putString("response_style", responseStyle)
             .apply()
     }
 
@@ -563,7 +682,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE,
-                "fa-IR"
+                voiceLanguageTag
             )
 
             putExtra(
@@ -640,13 +759,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         if (code == TextToSpeech.SUCCESS) {
 
-            val result = tts?.setLanguage(Locale("fa", "IR"))
+            val result = tts?.setLanguage(Locale.forLanguageTag(voiceLanguageTag))
 
             if (result == TextToSpeech.LANG_MISSING_DATA ||
                 result == TextToSpeech.LANG_NOT_SUPPORTED
             ) {
                 runOnUiThread {
-                    status.text = "Persian TTS is not supported by current voice engine"
+                    status.text = "${voiceLanguageLabel()} TTS is not supported by current voice engine"
                 }
             }
         }
@@ -790,19 +909,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val messages = JSONArray()
 
+        val languageInstruction = if (voiceLanguageTag == "en-US") {
+            "Use English by default, while naturally following an explicit language switch by the user."
+        } else {
+            "Use Persian by default, while naturally following an explicit language switch by the user."
+        }
+        val styleInstruction = when (responseStyle) {
+            "balanced" -> "Use a balanced level of detail. Explain important steps without unnecessary repetition."
+            "detailed" -> "Give detailed, structured explanations when useful. Avoid padding and repetition."
+            else -> "Keep answers concise and practical. Prefer direct answers and short explanations."
+        }
+
         messages.put(
             JSONObject()
                 .put("role", "system")
                 .put(
                     "content",
                     """
-                    You are JARVIS, a concise Persian-speaking Android voice assistant.
-                    Use tools to interact with the phone.
-                    Inspect screen before acting when needed.
+                    You are JARVIS, a capable Android personal assistant.
+                    $languageInstruction
+                    $styleInstruction
+                    Use tools to interact with the phone only when useful.
+                    Inspect the screen before acting when needed.
                     Never send messages, delete, purchase, or perform sensitive irreversible actions without explicit confirmation.
                     Explain briefly what you are doing.
-            If Accessibility is unavailable, ask the user to enable it.
-                    Respond naturally in Persian.
+                    If Accessibility is unavailable, ask the user to enable it.
                     """.trimIndent()
                 )
         )
@@ -1034,6 +1165,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     companion object {
         private const val DEFAULT_API_BASE_URL = "https://api.gapgpt.ir/v1"
+        private const val DEFAULT_VOICE_LANGUAGE = "fa-IR"
+        private const val DEFAULT_RESPONSE_STYLE = "concise"
         private val COLOR_BACKGROUND = Color.rgb(9, 13, 19)
         private val COLOR_PANEL = Color.rgb(16, 23, 32)
         private val COLOR_SURFACE = Color.rgb(22, 31, 42)
