@@ -1,0 +1,167 @@
+package com.ahmad.jarvis
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import java.util.Locale
+
+/** Activity-scoped owner for SpeechRecognizer and TextToSpeech. */
+class VoiceInteractionController(
+    context: Context,
+    private val callbacks: Callbacks
+) : TextToSpeech.OnInitListener {
+
+    interface Callbacks {
+        fun onStatus(message: String)
+        fun onFinalTranscript(text: String)
+        fun onPartialTranscript(text: String)
+        fun onSpeechEngineUnavailable(message: String)
+    }
+
+    private val appContext = context.applicationContext
+    private val handler = Handler(Looper.getMainLooper())
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var textToSpeech: TextToSpeech? = null
+    private var listening = false
+    private var initialized = false
+    private var destroyed = false
+    private var languageTag = "fa-IR"
+
+    init { textToSpeech = TextToSpeech(appContext, this) }
+
+    fun setLanguage(tag: String) {
+        languageTag = tag
+        if (initialized) applyTtsLanguage()
+    }
+
+    fun start() {
+        if (destroyed) return
+        listening = true
+        beginRecognition()
+    }
+
+    fun stop() {
+        listening = false
+        handler.removeCallbacks(restartRunnable)
+        try { speechRecognizer?.cancel() } catch (_: Exception) {}
+    }
+
+    fun resume() {
+        if (listening && !destroyed) {
+            handler.removeCallbacks(restartRunnable)
+            beginRecognition()
+        }
+    }
+
+    fun speak(text: String) {
+        if (destroyed || text.isBlank()) return
+        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.nanoTime()}")
+    }
+
+    fun shutdown() {
+        destroyed = true
+        listening = false
+        handler.removeCallbacks(restartRunnable)
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {}
+        speechRecognizer = null
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+    }
+
+    override fun onInit(status: Int) {
+        if (destroyed) return
+        if (status == TextToSpeech.SUCCESS) {
+            initialized = true
+            applyTtsLanguage()
+        } else callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
+    }
+
+    private fun applyTtsLanguage() {
+        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            callbacks.onSpeechEngineUnavailable("Speech output for $languageTag is not supported by the installed voice engine")
+        }
+    }
+
+    private val restartRunnable = Runnable { beginRecognition() }
+
+    private fun beginRecognition() {
+        if (!listening || destroyed) return
+        if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
+            listening = false
+            callbacks.onSpeechEngineUnavailable("Speech recognition is unavailable on this device")
+            return
+        }
+        try {
+            if (speechRecognizer == null) {
+                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(appContext).also { it.setRecognitionListener(listener) }
+            }
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "JARVIS listening")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
+            }
+            speechRecognizer?.startListening(intent)
+        } catch (_: Exception) {
+            callbacks.onStatus("Speech recognition could not start")
+            scheduleRetry()
+        }
+    }
+
+    private fun scheduleRetry() {
+        if (listening && !destroyed) {
+            handler.removeCallbacks(restartRunnable)
+            handler.postDelayed(restartRunnable, 700)
+        }
+    }
+
+    private val listener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) { callbacks.onStatus("LISTENING / SPEECH ACTIVE") }
+        override fun onBeginningOfSpeech() { callbacks.onStatus("HEARING SPEECH…") }
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
+        override fun onError(error: Int) {
+            if (listening && !destroyed) {
+                callbacks.onStatus(errorLabel(error))
+                scheduleRetry()
+            }
+        }
+        override fun onResults(results: Bundle?) {
+            if (!listening || destroyed) return
+            val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+            if (transcript.isNotBlank()) callbacks.onFinalTranscript(transcript) else scheduleRetry()
+        }
+        override fun onPartialResults(partialResults: Bundle?) {
+            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+            if (text.isNotBlank()) callbacks.onPartialTranscript(text)
+        }
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+    }
+
+    private fun errorLabel(code: Int): String = when (code) {
+        SpeechRecognizer.ERROR_AUDIO -> "Microphone audio error; retrying"
+        SpeechRecognizer.ERROR_CLIENT -> "Recognition client interrupted; retrying"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required"
+        SpeechRecognizer.ERROR_NETWORK -> "Speech service network error; retrying"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Speech service timed out; retrying"
+        SpeechRecognizer.ERROR_NO_MATCH -> "No speech detected; listening again"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech service busy; retrying"
+        SpeechRecognizer.ERROR_SERVER -> "Speech service error; retrying"
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Speech timed out; listening again"
+        else -> "Speech recognition error ($code); retrying"
+    }
+}
