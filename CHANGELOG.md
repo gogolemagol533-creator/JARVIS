@@ -4,16 +4,18 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ## [Unreleased]
 
-### Phase 2 — Brand and UX — 2026-11-29
+### Phase 2 — Brand, UX and onboarding preferences — 2026-11-29
 - Introduced a premium graphite command-center home screen with restrained cyan/silver accents, clearer information hierarchy, and reusable visual components.
 - Moved API configuration into a dedicated dialog while retaining existing preference keys and API/model operations.
-- Added first-launch onboarding for assistant introduction, API setup, microphone permission, and optional Accessibility setup.
+- Added first-launch onboarding for assistant introduction, Persian/English voice language, response detail style, API setup, microphone permission, and optional Accessibility setup.
+- Added a persistent voice-language preference consumed by Android speech recognition and TextToSpeech.
+- Added a persistent Concise/Balanced/Detailed response preference applied to the AI system instruction, with a home-screen Preferences dialog for later changes.
 - Added a custom vector JARVIS launcher icon and registered it in the Android manifest.
 - Aligned API endpoint validation with HTTPS-only cleartext policy.
-- Fixed a Kotlin compile issue found by CI in a typography helper call.
-- Verified the corrected application source in CI run #9 (`46236509656`): unit tests, APK build, archive/manifest/DEX/signature checks, and artifact upload all succeeded.
-- Downloaded and independently inspected the CI artifact ZIP and embedded APK. APK SHA-256: `4456b9a63feaae384fc269fc41f176861f17a58f974b12c33894302c6109edc3`.
-- Target-device UI/interaction review, UI language selection, and assistant-style customization remain pending.
+- Fixed a Kotlin compile issue found by CI in an earlier visual-only iteration.
+- Verified application source commit `a2b0fd7a7899f83bd1df91044fe92de06b30812d` in CI run #11 (`46236733292`): unit tests, APK build, archive/manifest/DEX/signature checks, and artifact upload all succeeded.
+- Downloaded and independently inspected the CI artifact ZIP and embedded APK. APK size: 849,690 bytes. SHA-256: `307274ee15588e292c786e577725f3adb3d6cc44e1f662ef6e9de87258a022cd`.
+- Application UI localization and target-device usability review remain pending.
 
 ### CI validation hardening — 2026-11-29
 - Added `.github/workflows/android.yml` for push, pull-request, and manual builds.
@@ -26,5 +28,5 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ### Phase 0 baseline — 2026-11-29
 - Inspected the tracked source tree, Gradle configuration, Android manifest, main Activity, accessibility service, resources, and Actions workflow.
-- Verified CI run #9 from the pre-Phase-2 baseline created a debug APK; downloaded and inspected archive integrity and key binary manifest attributes.
+- Verified the pre-Phase-2 baseline CI build and inspected its APK archive and manifest.
 - Added permanent engineering instructions in AGENTS.md.
