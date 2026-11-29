@@ -46,5 +46,28 @@ class AgentLoopEngineTest {
         assertTrue(result.toolCalls==1)
         assertFalse((result as AgentLoopResult.Completed).answer.contains("SECRET_INTERNAL_DETAIL"))
     }
-}
 
+    @Test fun deniedToolStopsRemainingCallsInSameBatch() {
+        val ran = mutableListOf<String>()
+        val result = AgentLoopEngine(AgentLoopBudget(2, 3)).run(
+            nextDecision = { AgentRoundDecision.Tools(listOf(AgentToolCall("first"), AgentToolCall("second"))) },
+            executeTool = { ran.add(it.name); "ok" },
+            requiresConfirmation = { true },
+            confirmTool = { it.name == "first" }
+        )
+        assertEquals(listOf("first"), ran)
+        assertTrue(result is AgentLoopResult.LimitReached)
+    }
+
+    @Test fun modelExceptionDetailsAreRedacted() {
+        val result = AgentLoopEngine(AgentLoopBudget(1, 1)).run(
+            nextDecision = { throw IllegalStateException("PRIVATE_STACK_DETAIL") },
+            executeTool = { "never" }
+        )
+        assertTrue(result is AgentLoopResult.LimitReached)
+        val transcript = (result as AgentLoopResult.LimitReached).transcript
+        assertFalse(transcript.any { it.output.contains("PRIVATE_STACK_DETAIL") })
+        assertTrue(transcript.single().output.contains("details withheld"))
+    }
+
+}
