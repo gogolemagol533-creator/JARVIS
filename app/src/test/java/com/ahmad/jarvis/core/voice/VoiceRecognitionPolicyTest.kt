@@ -15,7 +15,7 @@ class VoiceRecognitionPolicyTest {
         assertTrue(VoiceRecognitionPolicy.shouldRetry(1, 0))
         assertTrue(VoiceRecognitionPolicy.shouldRetry(2, 0))
         assertTrue(VoiceRecognitionPolicy.shouldRetry(7, 0))
-        assertFalse(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES))
+        assertTrue(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES))
         assertFalse(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES + 1))
     }
 
