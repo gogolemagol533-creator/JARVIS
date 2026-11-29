@@ -11,10 +11,10 @@ Branch: `main`
 - **Phase 3 — AI engine and API management: implementation and CI verification completed.**
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to floating-assistant service design. Physical-device voice testing remains pending.**
 - **Phase 5 — Command center/task-state integration: implementation and CI verified, run #66 successful.**
-- **Phase 6 — Accessibility and Android interaction: implementation underway. Added bounded accessibility-tree inspection, semantic unique-label click, and tested label-matching policy. CI run #74 pending.**
+- **Phase 6 — Accessibility and Android interaction: implementation underway; bounded tree inspection and semantic label-click are implemented. CI #78 exposed one incorrect test expectation (exact-match priority); corrected and rerun #79 queued.**
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
-- Phase 6 current source checkpoint: `f914f1192bf2a7f03be863aefc0804ddd6d548c8`; CI #74 `46240728344` in progress.
+- Phase 6 CI #78 `46240814374` failed one matcher test; fixed test in commit `c22e3b7e351dacbf2e047a55240f8abab837f93d`, CI #79 `46242147306` queued.
 
 ## Phase 0 / 1 baseline
 - Permanent project instructions and baseline status were introduced in commit `a6cd94583d5a376342e57dd8a2f11981d536dcdd`.
@@ -74,8 +74,8 @@ Branch: `main`
 | 3 — AI engine and API management | Complete (CI verified) | Secure key, model discovery, settings, streaming, cancel |
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop; background/wake-word and device test deferred |
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
-| 6 — Accessibility and Android interaction | In progress | Bounded screen inspection, semantic unique-label click, matcher tests; CI pending |
-| 7 — Autonomous agent | Pending | Bounded planning, tool registry and verification loop |
+| 6 — Accessibility and Android interaction | In progress | Bounded screen inspection, semantic unique-label click; CI #78 failed on test expectation, #79 queued |
+| 7 — Autonomous agent | In progress (foundation) | Added bounded model-round/tool-call budget; iterative tool orchestration and confirmation policy still to integrate |
 | 8 — Floating assistant | Pending | Overlay and compliant foreground service |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
@@ -86,4 +86,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Continue Phase 6: make actions robustly observable, preserve the semantic matching safety rules, and ensure the UI can report dispatch vs verified outcome accurately. Only then proceed to autonomous multi-round agent planning.
+Phase 6: verify corrected matcher tests/build and tighten accessibility safety. Phase 7 started with the tested budget foundation; next integrate a bounded multi-round tool orchestration loop and explicit action-confirmation policy.
