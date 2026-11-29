@@ -5,6 +5,13 @@
 - CI run #138 (`46246272841`) passed tests, debug APK build, package/component/DEX/archive/signature verification, and artifact upload. Physical-device testing remains pending.
 
 
+## Phase 10 — Memory and personalization (implementation underway; CI/device test pending) — 2026-11-29
+- Introduced a bounded personal-memory manager (24 notes maximum, 300 characters per note) with add/edit/delete/clear and duplicate protection.
+- Added settings UI for user-authored memory notes, opt-in prompt injection toggle, and persistence in app-local preferences; long-press removes a note, tap edits it.
+- Memory is never auto-extracted from conversations; context is added only when enabled and is treated as user context, not instructions. Test coverage added for limits, duplicate/blank rejection, CRUD, and prompt context.
+- CI and physical-device validation pending.
+
+
 # Phase 8 — Floating Assistant (implementation; CI pending, device test pending) — 2026-11-29
 - Extended the existing foreground floating overlay service: movable orb, compact panel, open-main-app shortcut, hide/stop action, and nearest-edge docking.
 - Orb coordinates are clamped to display bounds and now persisted across service restarts with SharedPreferences.
