@@ -9,5 +9,12 @@ object AgentToolSafetyPolicy {
         "tap_by_label", "tap", "type_text", "swipe" -> AgentToolRisk.USER_CONFIRMATION
         else -> AgentToolRisk.USER_CONFIRMATION
     }
-    fun requiresUserConfirmation(toolName: String): Boolean = classify(toolName) == AgentToolRisk.USER_CONFIRMATION
+
+    /**
+     * Only explicitly read-only tools may run without approval.
+     * Navigation and interaction are both user-visible side effects.
+     * Unknown tool names are classified as sensitive and require approval.
+     */
+    fun requiresUserConfirmation(toolName: String): Boolean =
+        classify(toolName) != AgentToolRisk.READ_ONLY
 }
