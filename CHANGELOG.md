@@ -2,6 +2,13 @@
 
 All notable JARVIS changes are recorded here. Entries distinguish implementation from verification.
 
+## Phase 6 — Accessibility and Android interaction (in progress) — 2026-11-29
+- Added bounded accessibility tree inspection (350-node/12,000-character limits) with visible text/descriptions and node interaction flags.
+- Added semantic label-based click tool: unique exact/partial labels resolve; ambiguous results are rejected.
+- Prompt now prefers inspection and semantic clicking; coordinate gestures remain fallback.
+- Added matcher unit tests for exact, unique partial, ambiguous, blank, and duplicate-label cases.
+- CI run #74 (`46240728344`) is pending at this checkpoint; Phase 6 is not yet complete/verified.
+
 ## Phase 5 — Command center/task-state integration — 2026-11-29
 - Connected the existing `AgentTaskStateMachine` to the live chat lifecycle in `MainActivity`.
 - Added visible task-progress UI for current lifecycle state and detail.
