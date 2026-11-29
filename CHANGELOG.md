@@ -1,8 +1,9 @@
-## Phase 9 — App launcher and device commands (implementation underway) — 2026-11-29
-- Added searchable installed-app launcher UI.
-- Added read-only agent tool `list_apps` with bounded app catalog output.
-- App launch matching prefers exact names, accepts unique partial matches, and refuses ambiguous matches rather than selecting arbitrarily.
-- Added app-matcher helper and unit tests. Latest CI and physical-device verification pending.
+## Phase 9 — App launcher and device commands (complete; CI verified, device test pending) — 2026-11-29
+- Searchable installed-app launcher with label/package matching, package-name search, and duplicate-label disambiguation.
+- Favorites can be pinned/unpinned by long-press and are persisted; favorites sort first.
+- Agent app catalog `list_apps` is read-only. App launch resolves exact matches first and accepts only unique partial matches; ambiguous matches are rejected.
+- CI run #138 (`46246272841`) passed tests, debug APK build, package/component/DEX/archive/signature verification, and artifact upload. Physical-device testing remains pending.
+
 
 # Phase 8 — Floating Assistant (implementation; CI pending, device test pending) — 2026-11-29
 - Extended the existing foreground floating overlay service: movable orb, compact panel, open-main-app shortcut, hide/stop action, and nearest-edge docking.
