@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private var models = mutableListOf<String>()
     private var listening = false
     private var processing = false
+    private var activityInForeground = false
     private lateinit var voiceController: VoiceInteractionController
 
     private val history = JSONArray()
@@ -73,7 +74,7 @@ class MainActivity : Activity() {
         voiceController = VoiceInteractionController(this, object : VoiceInteractionController.Callbacks {
             override fun onStatus(message: String) { if (::status.isInitialized) status.text = message }
             override fun onFinalTranscript(text: String) {
-                if (text.isNotBlank()) {
+                if (activityInForeground && listening && !processing && text.isNotBlank()) {
                     append("You: $text")
                     sendToAi(text)
                 }
@@ -82,8 +83,8 @@ class MainActivity : Activity() {
                 if (::status.isInitialized && listening && !processing) status.text = "HEARING / $text".take(160)
             }
             override fun onSpeechFinished() {
-                if (listening && ::transcript.isInitialized) {
-                    transcript.postDelayed({ if (listening && !processing) voiceController.resume() }, 350)
+                if (activityInForeground && listening && ::transcript.isInitialized) {
+                    transcript.postDelayed({ if (activityInForeground && listening && !processing) voiceController.resume() }, 350)
                 }
             }
             override fun onSpeechEngineUnavailable(message: String) { if (::status.isInitialized) status.text = message }
@@ -1186,12 +1187,14 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        activityInForeground = false
         if (listening) voiceController.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        activityInForeground = true
         if (listening && !processing) voiceController.resume()
     }
 
