@@ -46,7 +46,7 @@ class AgentLoopEngine(private val budget: AgentLoopBudget = AgentLoopBudget()) {
                     return AgentLoopResult.LimitReached("Sensitive action was not confirmed", budget.modelRounds, budget.toolCalls, transcript.toList())
                 }
                 val output = try { executeTool(call) } catch (e: Exception) {
-                    "Tool failed; details withheld.""
+                    "Tool failed; details withheld."
                 }
                 transcript.add(AgentToolResult(call, output))
             }
