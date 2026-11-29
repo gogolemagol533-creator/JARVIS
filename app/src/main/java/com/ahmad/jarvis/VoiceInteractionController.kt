@@ -157,15 +157,25 @@ class VoiceInteractionController(
     }
 
     private val listener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) { callbacks.onStatus("LISTENING / SPEECH ACTIVE") }
-        override fun onBeginningOfSpeech() { retryAttempt = 0; callbacks.onStatus("HEARING SPEECH…") }
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (listening && !paused && !destroyed) callbacks.onStatus("LISTENING / SPEECH ACTIVE")
+        }
+        override fun onBeginningOfSpeech() {
+            if (listening && !paused && !destroyed) {
+                retryAttempt = 0
+                callbacks.onStatus("HEARING SPEECH…")
+            }
+        }
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
-        override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
+        override fun onEndOfSpeech() {
+            if (listening && !paused && !destroyed) callbacks.onStatus("PROCESSING SPEECH…")
+        }
         override fun onError(error: Int) {
             if (!listening || paused || destroyed) return
-            if (!VoiceRecognitionPolicy.shouldRetry(error)) {
+            if (error == VoiceRecognitionPolicy.INSUFFICIENT_PERMISSION_ERROR) {
                 listening = false
+                handler.removeCallbacks(restartRunnable)
                 callbacks.onSpeechEngineUnavailable("Microphone permission is required")
                 return
             }
