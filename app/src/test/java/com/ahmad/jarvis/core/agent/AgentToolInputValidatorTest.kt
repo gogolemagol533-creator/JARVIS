@@ -21,6 +21,8 @@ class AgentToolInputValidatorTest {
         assertNotNull(AgentToolInputValidator.validate("tap_by_label", JSONObject().put("label", "  ")))
         assertNotNull(AgentToolInputValidator.validate("tap_by_label", JSONObject().put("label", "x".repeat(201))))
         assertNotNull(AgentToolInputValidator.validate("launch_app", JSONObject().put("name", "x".repeat(121))))
+        assertNotNull(AgentToolInputValidator.validate("launch_app", JSONObject().put("name", 123)))
+        assertNotNull(AgentToolInputValidator.validate("tap_by_label", JSONObject().put("label", 5)))
     }
 
     @Test fun limitsTypedTextAndRejectsControlCharacters() {
@@ -28,11 +30,13 @@ class AgentToolInputValidatorTest {
         assertNotNull(AgentToolInputValidator.validate("type_text", JSONObject().put("text", "x".repeat(2001))))
         assertNotNull(AgentToolInputValidator.validate("type_text", JSONObject().put("text", "bad\u0001")))
         assertNotNull(AgentToolInputValidator.validate("type_text", JSONObject().put("text", "")))
+        assertNotNull(AgentToolInputValidator.validate("type_text", JSONObject().put("text", 42)))
     }
 
     @Test fun coordinatesMustBeFiniteNumbers() {
         assertNull(AgentToolInputValidator.validate("tap", JSONObject().put("x", 10).put("y", 20)))
         assertNotNull(AgentToolInputValidator.validate("tap", JSONObject().put("x", "oops").put("y", 20)))
+        assertNotNull(AgentToolInputValidator.validate("tap", JSONObject().put("x", "10").put("y", 20)))
         assertNotNull(AgentToolInputValidator.validate("swipe", JSONObject().put("x1", 1).put("y1", 2).put("x2", "NaN").put("y2", 4)))
         assertNotNull(AgentToolInputValidator.validate("swipe", JSONObject().put("x1", 1).put("y1", 2).put("x2", 3)))
     }

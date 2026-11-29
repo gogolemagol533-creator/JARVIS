@@ -16,7 +16,7 @@ object AgentToolInputValidator {
             "screen_read", "list_apps", "back", "home" ->
                 if (args.length() == 0) null else "This tool does not accept arguments."
             "tap_by_label" -> {
-                val label = args.optString("label", "")
+                val label = args.opt("label") as? String ?: ""
                 when {
                     args.length() != 1 -> "Expected only the label argument."
                     label.isBlank() -> "Label must not be blank."
@@ -25,7 +25,7 @@ object AgentToolInputValidator {
                 }
             }
             "launch_app" -> {
-                val name = args.optString("name", "")
+                val name = args.opt("name") as? String ?: ""
                 when {
                     args.length() != 1 -> "Expected only the app name argument."
                     name.isBlank() -> "App name must not be blank."
@@ -34,7 +34,7 @@ object AgentToolInputValidator {
                 }
             }
             "type_text" -> {
-                val value = args.optString("text", "")
+                val value = args.opt("text") as? String ?: ""
                 when {
                     args.length() != 1 -> "Expected only the text argument."
                     value.isEmpty() -> "Text must not be empty."
@@ -61,7 +61,7 @@ object AgentToolInputValidator {
 
     private fun isFiniteNumber(args: JSONObject, key: String): Boolean {
         if (!args.has(key) || args.isNull(key)) return false
-        val value = args.optDouble(key, Double.NaN)
-        return value.isFinite()
+        val value = args.opt(key)
+        return value is Number && value.toDouble().isFinite()
     }
 }
