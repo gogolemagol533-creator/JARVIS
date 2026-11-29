@@ -1,0 +1,38 @@
+package com.ahmad.jarvis.core.ai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.assertNotNull
+import org.junit.Test
+
+class ApiConfigurationValidatorTest {
+    @Test fun acceptsHttpsOpenAiCompatibleEndpoint() {
+        assertNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "test-token")))
+    }
+
+    @Test fun rejectsHttp() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("http://api.example.com/v1", "token")))
+    }
+
+    @Test fun rejectsEmbeddedUserCredentials() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://user:pass@example.com/v1", "token")))
+    }
+
+    @Test fun rejectsQueryAndFragment() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1?x=1", "token")))
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1#fragment", "token")))
+    }
+
+    @Test fun requiresHostAndKey() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https:///v1", "token")))
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "")))
+    }
+
+    @Test fun trimsTrailingSlashes() {
+        assertEquals("https://api.example.com/v1", ApiConfigurationValidator.normalizeBaseUrl(" https://api.example.com/v1/// "))
+    }
+
+    @Test fun rejectsInvalidTimeouts() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 0, 60_000)))
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 15_000, 999_999)))
+    }
