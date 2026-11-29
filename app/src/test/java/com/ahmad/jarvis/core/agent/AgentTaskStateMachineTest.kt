@@ -105,4 +105,39 @@ class AgentTaskStateMachineTest {
         }
         assertEquals(AgentTaskState.UNDERSTANDING, machine.state)
     }
+
+    @Test
+    fun invalidTransitionFromIdleIsRejected() {
+        val machine = AgentTaskStateMachine()
+        assertThrows(IllegalArgumentException::class.java) {
+            machine.transitionTo(AgentTaskState.EXECUTING)
+        }
+        assertEquals(AgentTaskState.IDLE, machine.state)
+    }
+
+    @Test
+    fun cancellationFromConfirmationIsTerminalAndResettable() {
+        val machine = AgentTaskStateMachine()
+        machine.start()
+        machine.transitionTo(AgentTaskState.PLANNING)
+        machine.transitionTo(AgentTaskState.AWAITING_CONFIRMATION)
+        machine.transitionTo(AgentTaskState.CANCELLED)
+        assertEquals(AgentTaskState.CANCELLED, machine.state)
+        machine.reset()
+        assertEquals(AgentTaskState.IDLE, machine.state)
+    }
+
+    @Test
+    fun verifyingCannotJumpBackToUnderstanding() {
+        val machine = AgentTaskStateMachine()
+        machine.start()
+        machine.transitionTo(AgentTaskState.PLANNING)
+        machine.transitionTo(AgentTaskState.EXECUTING)
+        machine.transitionTo(AgentTaskState.VERIFYING)
+        assertThrows(IllegalArgumentException::class.java) {
+            machine.transitionTo(AgentTaskState.UNDERSTANDING)
+        }
+        assertEquals(AgentTaskState.VERIFYING, machine.state)
+    }
+
 }
