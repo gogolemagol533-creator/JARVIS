@@ -7,7 +7,7 @@ import org.junit.Test
 class AgentToolSafetyPolicyTest {
     @Test fun screenReadIsReadOnly() {
         assertEquals(AgentToolRisk.READ_ONLY, AgentToolSafetyPolicy.classify("screen_read"))
-        assertTrue(!AgentToolSafetyPolicy.requiresUserConfirmation("screen_read"))
+        assertTrue(!AgentToolSafetyPolicy.requiresUserConfirmation("screen_read"))\n        assertEquals(AgentToolRisk.READ_ONLY, AgentToolSafetyPolicy.classify("list_apps"))\n        assertTrue(!AgentToolSafetyPolicy.requiresUserConfirmation("list_apps"))
     }
     @Test fun navigationToolsAreClassifiedSeparately() {
         listOf("launch_app", "back", "home").forEach {
