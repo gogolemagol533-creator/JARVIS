@@ -32,7 +32,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var apiKeyValue: String = ""
     private var voiceLanguageTag: String = DEFAULT_VOICE_LANGUAGE
     private var responseStyle: String = DEFAULT_RESPONSE_STYLE
+    private var modelTemperature: Double = 0.3
+    private var maxResponseTokens: Int = 2048
+    private var streamingEnabled: Boolean = true
+    @Volatile private var requestCancelled = false
     private lateinit var modelSpinner: Spinner
+    private lateinit var cancelRequestButton: Button
+    private lateinit var streamingPreview: TextView
+    private val streamingText = StringBuilder()
     private lateinit var status: TextView
     private lateinit var transcript: TextView
     private lateinit var startBtn: Button
@@ -58,6 +65,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ?: DEFAULT_VOICE_LANGUAGE
         responseStyle = prefs.getString("response_style", DEFAULT_RESPONSE_STYLE)
             ?: DEFAULT_RESPONSE_STYLE
+        modelTemperature = prefs.getFloat("model_temperature", 0.3f).toDouble().coerceIn(0.0, 2.0)
+        maxResponseTokens = prefs.getInt("max_response_tokens", 2048).coerceIn(1, 128000)
+        streamingEnabled = prefs.getBoolean("streaming_enabled", true)
         tts = TextToSpeech(this, this)
 
         applyWindowBranding()
@@ -162,6 +172,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         content.addView(startBtn, LinearLayout.LayoutParams(-1, dp(54)))
+        cancelRequestButton = makeActionButton("CANCEL AI REQUEST", COLOR_SURFACE, COLOR_TEXT).apply {
+            visibility = View.GONE
+            setOnClickListener {
+                requestCancelled = true
+                apiClient.cancelActiveRequest()
+                status.text = "REQUEST CANCELLED"
+            }
+        }
+        addGap(content, 8)
+        content.addView(cancelRequestButton, LinearLayout.LayoutParams(-1, dp(44)))
 
         addGap(content, 18)
         val modelCard = LinearLayout(this).apply {
@@ -232,6 +252,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setLineSpacing(dp(3).toFloat(), 1f)
         }
         activityCard.addView(transcript)
+        streamingPreview = makeText("", 14f, COLOR_ACCENT, false).apply {
+            visibility = View.GONE
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        addGap(activityCard, 6)
+        activityCard.addView(streamingPreview)
         content.addView(activityCard)
 
         addGap(content, 14)
@@ -379,12 +405,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addGap(form, 8)
         form.addView(
             makeText(
-                "Credentials are currently stored locally using the prototype storage. Encrypted storage is scheduled for the security phase.",
+                "API key is encrypted locally with Android Keystore-backed storage.",
                 11f,
                 COLOR_MUTED,
                 false
             )
         )
+
+        addGap(form, 14)
+        form.addView(makeText("TEMPERATURE (0.0 – 2.0)", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val temperatureField = EditText(this).apply {
+            setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(modelTemperature.toString())
+            setTextColor(COLOR_TEXT)
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        form.addView(temperatureField, LinearLayout.LayoutParams(-1, dp(48)))
+
+        addGap(form, 14)
+        form.addView(makeText("MAX RESPONSE TOKENS", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val maxTokensField = EditText(this).apply {
+            setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(maxResponseTokens.toString())
+            setTextColor(COLOR_TEXT)
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        form.addView(maxTokensField, LinearLayout.LayoutParams(-1, dp(48)))
+
+        addGap(form, 12)
+        val streamingCheck = CheckBox(this).apply {
+            text = "Enable streamed responses"
+            isChecked = streamingEnabled
+            setTextColor(COLOR_TEXT)
+            buttonTintList = android.content.res.ColorStateList.valueOf(COLOR_ACCENT)
+        }
+        form.addView(streamingCheck)
 
         val dialog = android.app.AlertDialog.Builder(this)
             .setTitle("API CONNECTION")
@@ -407,8 +468,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     return@setOnClickListener
                 }
 
+                val parsedTemperature = temperatureField.text.toString().toDoubleOrNull()
+                if (parsedTemperature == null || parsedTemperature !in 0.0..2.0) {
+                    temperatureField.error = "Enter a value between 0 and 2"
+                    return@setOnClickListener
+                }
+                val parsedTokens = maxTokensField.text.toString().toIntOrNull()
+                if (parsedTokens == null || parsedTokens !in 1..128000) {
+                    maxTokensField.error = "Enter 1 to 128000 tokens"
+                    return@setOnClickListener
+                }
+                val candidate = ApiConfiguration(
+                    newBase, newKey,
+                    temperature = parsedTemperature,
+                    maxResponseTokens = parsedTokens,
+                    streamingEnabled = streamingCheck.isChecked
+                )
+                ApiConfigurationValidator.validate(candidate)?.let { validation ->
+                    status.text = validation
+                    return@setOnClickListener
+                }
                 apiBaseUrl = newBase
                 apiKeyValue = newKey
+                modelTemperature = parsedTemperature
+                maxResponseTokens = parsedTokens
+                streamingEnabled = streamingCheck.isChecked
                 savePrefs()
                 dialog.dismiss()
                 loadModels()
@@ -574,6 +658,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .remove(SecureApiKeyStore.LEGACY_KEY)
             .putString("voice_language", voiceLanguageTag)
             .putString("response_style", responseStyle)
+            .putFloat("model_temperature", modelTemperature.toFloat())
+            .putInt("max_response_tokens", maxResponseTokens)
+            .putBoolean("streaming_enabled", streamingEnabled)
             .apply()
     }
 
@@ -780,8 +867,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .put("messages", buildMessages())
                     .put("tools", tools())
                     .put("tool_choice", "auto")
-                    .put("temperature", 0.3)
+                    .put("temperature", modelTemperature)
+                    .put("max_tokens", maxResponseTokens)
 
+                requestCancelled = false
+                runOnUiThread { cancelRequestButton.visibility = View.VISIBLE }
+                streamingText.setLength(0)
                 val response = post(body)
 
                 val msg = response
@@ -816,8 +907,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                     val follow = post(
                         JSONObject()
-                            .put("model", selectedModel())
+                                    .put("model", selectedModel())
                             .put("messages", buildMessages())
+                            .put("temperature", modelTemperature)
+                            .put("max_tokens", maxResponseTokens)
                     )
 
                     val finalMsg = follow
@@ -849,12 +942,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
             } catch (e: Exception) {
 
-                append("Error: ${e.message}")
+                append(if (requestCancelled) "Request cancelled." else "Error: ${e.message}")
                 speak("مشکلی در ارتباط با سرویس پیش آمد")
 
             } finally {
 
                 processing = false
+                runOnUiThread {
+                    cancelRequestButton.visibility = View.GONE
+                    streamingPreview.visibility = View.GONE
+                    streamingPreview.text = ""
+                    streamingText.setLength(0)
+                }
 
                 if (listening) {
 
@@ -1076,11 +1175,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         baseUrl = base(),
         apiKey = key(),
         connectTimeoutMillis = ApiConfiguration.DEFAULT_CONNECT_TIMEOUT,
-        readTimeoutMillis = ApiConfiguration.DEFAULT_READ_TIMEOUT
+        readTimeoutMillis = ApiConfiguration.DEFAULT_READ_TIMEOUT,
+        temperature = modelTemperature,
+        maxResponseTokens = maxResponseTokens,
+        streamingEnabled = streamingEnabled
     )
 
-    private fun post(body: JSONObject): JSONObject =
-        apiClient.chatCompletion(currentApiConfiguration(), body)
+    private fun post(body: JSONObject): JSONObject {
+        val config = currentApiConfiguration()
+        if (!config.streamingEnabled) return apiClient.chatCompletion(config, body)
+        return apiClient.streamChatCompletion(config, body) { chunk ->
+            streamingText.append(chunk)
+            runOnUiThread {
+                streamingPreview.text = streamingText.toString()
+                streamingPreview.visibility = View.VISIBLE
+            }
+        }
+    }
 
     override fun onDestroy() {
 
