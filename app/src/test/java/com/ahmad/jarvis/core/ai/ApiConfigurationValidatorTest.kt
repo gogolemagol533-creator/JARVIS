@@ -37,4 +37,9 @@ class ApiConfigurationValidatorTest {
         assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", 15_000, 999_999)))
     }
 
+    @Test fun validatesGenerationSettings() {
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", temperature = 2.1)))
+        assertNotNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", maxResponseTokens = 0)))
+        assertNull(ApiConfigurationValidator.validate(ApiConfiguration("https://api.example.com/v1", "token", temperature = 1.4, maxResponseTokens = 4096)))
+    }
 }
