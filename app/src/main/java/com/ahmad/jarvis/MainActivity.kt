@@ -319,7 +319,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
-    private fun showApiConfigDialog() {
+    private fun showApiConfigDialog(onSaved: (() -> Unit)? = null) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(8), dp(22), 0)
@@ -381,8 +381,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     baseField.error = "Base URL is required"
                     return@setOnClickListener
                 }
-                if (!newBase.startsWith("https://") && !newBase.startsWith("http://")) {
-                    baseField.error = "Enter a valid HTTP or HTTPS URL"
+                if (!newBase.startsWith("https://")) {
+                    baseField.error = "Use an HTTPS endpoint"
                     return@setOnClickListener
                 }
 
@@ -391,6 +391,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 savePrefs()
                 dialog.dismiss()
                 loadModels()
+                onSaved?.invoke()
             }
         }
         dialog.show()
@@ -413,7 +414,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .setMessage(
                         "Add an OpenAI-compatible API endpoint and key to enable real AI conversations. You can also configure this later from Setup."
                     )
-                    .setNeutralButton("API SETTINGS") { _, _ -> showApiConfigDialog() }
+                    .setNeutralButton("API SETTINGS") { _, _ ->
+                        showApiConfigDialog { showOnboarding(2) }
+                    }
                     .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(2) }
                     .setNegativeButton("LATER") { _, _ -> showOnboarding(2) }
             }
