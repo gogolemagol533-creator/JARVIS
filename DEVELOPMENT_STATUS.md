@@ -12,7 +12,8 @@ Branch: `main`
 - **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to floating-assistant service design. Physical-device voice testing remains pending.**
 - **Phase 5 — Command center/task-state integration: implementation and CI verified, run #66 successful.**
 - **Phase 6 — Accessibility and Android interaction: implementation complete and CI verified; physical-device testing remains pending.**
-- **Phase 7 — Autonomous Agent: bounded multi-round loop, centralized tool-risk classification, confirmation dialog for sensitive interactions, denial-stop behavior, and CI verification completed; device testing pending.
+- **Phase 7 — Autonomous Agent: bounded multi-round loop, centralized tool-risk classification, confirmation dialog for sensitive interactions, denial-stop behavior, and CI verification completed; device testing pending.**
+- **Phase 8 — Floating Assistant: overlay launcher, draggable orb, panel, edge docking, bounds checks, and saved position implemented; latest CI verification pending, device test pending.**
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
 - Phase 6 CI run #96 `46243437638` passed unit tests, APK build, package/component/DEX/archive/signature validation, and artifact upload.
@@ -55,14 +56,15 @@ Branch: `main`
 - `JarvisAccessibilityService.kt` now supports screen inspection, semantic label-click, and basic actions.
 - `core/agent/` contains a task lifecycle state model/state machine.
 - Conversation history is in memory only.
-- No full MVVM migration, Room, DataStore, Compose, floating overlay, or persistent memory yet.
+- Phase 8 now includes a foreground floating overlay service with a draggable orb, compact panel, nearest-edge docking, screen-bound validation, and persisted orb coordinates. Device testing is pending.
+- No full MVVM migration, Room, DataStore, Compose, or persistent memory yet.
 
 ## Known issues / remaining work
 1. Live API/provider behavior and tool-call compatibility need physical-device testing.
 2. Accessibility actions are dispatched but do not yet have robust event-driven waits and independent post-action snapshot verification.
 3. Navigation actions (launch_app/back/home) are intentionally classified separately from sensitive interaction confirmations; review on-device behavior.
 4. Wake-word/background listening remains deferred; system TTS voice depends on installed Android voices.
-5. Persistent memory and conversation history, floating overlay, Compose, repository/ViewModel architecture, and UI localization remain pending.
+5. Persistent memory and conversation history, Compose, repository/ViewModel architecture, and UI localization remain pending. Floating overlay implementation is now present but awaits device review.
 6. No physical-device test has been evidenced.
 
 ## Phase tracker
@@ -76,7 +78,7 @@ Branch: `main`
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
 | 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
 | 7 — Autonomous agent | Complete (CI verified; device test pending) | 6 rounds / 10 tool calls; sequential tool feedback, cancellation/error handling, policy-classified confirmations for sensitive UI actions, and stop-on-denial behavior |
-| 8 — Floating assistant | Pending | Overlay and compliant foreground service |
+| 8 — Floating assistant | Implementation complete; CI/device verification pending | Foreground overlay, movable orb, dock-to-edge, saved position, compact panel |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
 | 11 — Conversation and history | Pending | Persistent and bounded context |
@@ -86,4 +88,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Begin Phase 8 — Floating Assistant, while preserving the explicit note that Phase 7 and prior phases still need physical-device testing.
+Verify the latest Phase 8 position-persistence commit in CI, then begin Phase 9 — App launcher and device commands. Physical-device testing of overlays and earlier phases remains pending.
