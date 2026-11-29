@@ -19,7 +19,21 @@ class OpenAiCompatibleClient {
 
     fun fetchModelIds(config: ApiConfiguration): List<String> {
         validateOrThrow(config)
-        val payload = request(config, "GET", "/models", null)
+        var attempt = 0
+        val payload = while (true) {
+            try {
+                break request(config, "GET", "/models", null)
+            } catch (error: ApiClientException) {
+                if (!ApiRetryPolicy.shouldRetryModelFetch(error, attempt)) throw error
+                attempt++
+                try {
+                    Thread.sleep(500L * attempt)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw ApiClientException("Model discovery was interrupted.")
+                }
+            }
+        }
         val data = payload.optJSONArray("data") ?: JSONArray()
         val ids = ArrayList<String>(data.length())
         for (index in 0 until data.length()) {
@@ -175,3 +189,13 @@ open class ApiClientException(message: String, cause: Throwable? = null) : Excep
 class ApiConfigurationException(message: String) : ApiClientException(message)
 class ApiHttpException(val statusCode: Int, message: String) : ApiClientException(message)
 class ApiProtocolException(message: String) : ApiClientException(message)
+
+
+/** Conservative retry policy: only model-list GETs are retried once on transient errors. */
+internal object ApiRetryPolicy {
+    fun shouldRetryModelFetch(error: Throwable, attempt: Int): Boolean {
+        if (attempt >= 1) return false
+        if (error is ApiHttpException) return error.statusCode in 500..599
+        return error is ApiClientException && error.cause is java.io.IOException
+    }
+}
