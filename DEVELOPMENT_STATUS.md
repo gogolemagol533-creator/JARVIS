@@ -14,7 +14,7 @@ Branch: `main`
 - **Phase 6 — Accessibility and Android interaction: implementation complete and CI verified; physical-device testing remains pending.**
 - **Phase 7 — Autonomous Agent: bounded multi-round loop, centralized tool-risk classification, confirmation dialog for sensitive interactions, denial-stop behavior, and CI verification completed; device testing pending.**
 - **Phase 8 — Floating Assistant: overlay launcher, draggable orb, panel, edge docking, bounds checks, and saved position implemented; latest CI verification pending, device test pending.**
-- **Phase 9 — App launcher and device commands: implementation in progress; CI/device verification pending.**
+- **Phase 9 — App launcher and device commands: implementation and CI verification completed; device testing pending.**
   - Searchable installed-app launcher UI added.
   - Agent app catalog tool `list_apps` added and classified read-only.
   - App launch matching now prefers exact names, accepts only unique partial matches, and reports ambiguity instead of launching arbitrarily.
