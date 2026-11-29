@@ -4,6 +4,14 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ## [Unreleased]
 
+### CI validation hardening — 2026-11-29
+- Replaced the previous build-only workflow with `.github/workflows/android.yml`.
+- Added pull-request validation for changes targeting `main`.
+- Pinned CI Gradle to 8.9 and Android SDK/build-tools inputs.
+- Added the JUnit test task before APK assembly.
+- Added APK archive, application ID, launcher Activity, Accessibility service/permission, DEX, and debug-signature checks.
+- Artifact upload now runs only after all validation steps succeed.
+
 ### Phase 1 foundation — 2026-11-29
 - Added a pure Kotlin agent task lifecycle model and strict state-transition validator.
 - Added JUnit tests for valid transitions, confirmation pause, mandatory verification, cancellation, terminal-state protection, and reset.

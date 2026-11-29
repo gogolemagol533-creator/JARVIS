@@ -20,21 +20,24 @@ The repository is under active development. See [DEVELOPMENT_STATUS.md](DEVELOPM
 
 - API key is currently stored in ordinary SharedPreferences. Do not treat this prototype storage as encrypted.
 - Conversation history is currently in memory only and is not retained across process restarts.
-- Tool execution is not yet a full observe/act/verify loop; the presence of the state-machine foundation does not mean the Activity uses it yet.
+- Tool execution is not yet a full observe/act/verify loop; the lifecycle foundation does not mean the Activity already uses it.
 - Sensitive-action confirmation is not yet enforced by a central policy engine.
 - Speech input uses Android's recognition UI, not a persistent wake-word service.
 - A floating overlay, persistent memory, Room database, and Compose UI are not yet implemented.
 - Physical-device installation and behavior require testing on the target device.
 
-## Build
+## Build and verification
 
 - Android Gradle Plugin: 8.7.3
 - Kotlin Android plugin: 2.0.21
 - JDK: 17
+- Gradle: 8.9 in CI
 - Compile SDK: 35
 - Minimum SDK: 26
 
-Open the repository in a compatible Android Studio installation, or run the existing GitHub Actions workflow from the Actions tab. The repository currently has no checked-in Gradle Wrapper.
+The GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, builds the real debug APK, checks APK integrity and required manifest components, verifies the debug signature, and uploads the APK only after validation. It runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
+
+The repository currently has no checked-in Gradle Wrapper; CI installs the pinned Gradle version directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for the verified CI build.
 
 ## Setup
 
