@@ -92,12 +92,25 @@ class JarvisAccessibilityService : AccessibilityService() {
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun home() = performGlobalAction(GLOBAL_ACTION_HOME)
     fun launchApp(appName: String): String {
-        val pm = packageManager
-        val app = pm.getInstalledApplications(0).firstOrNull { pm.getApplicationLabel(it).toString().contains(appName, true) }
-            ?: return "Couldn't find installed app matching '$appName'."
-        val launch = pm.getLaunchIntentForPackage(app.packageName) ?: return "App found but no launch intent."
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(launch)
-        return "Launching ${pm.getApplicationLabel(app)}."
+        val installed = packageManager.getInstalledApplications(0)
+            .mapNotNull { info ->
+                val intent = packageManager.getLaunchIntentForPackage(info.packageName) ?: return@mapNotNull null
+                InstalledAppEntry(packageManager.getApplicationLabel(info).toString(), info.packageName)
+            }
+        return when (val match = InstalledAppMatcher.resolve(appName, installed)) {
+            is AppMatchResult.Found -> {
+                val launch = packageManager.getLaunchIntentForPackage(match.app.packageName)
+                    ?: return "App found but no launch intent."
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    startActivity(launch)
+                    "Launching ${match.app.name}."
+                } catch (_: Exception) {
+                    "Android could not launch ${match.app.name}."
+                }
+            }
+            is AppMatchResult.Ambiguous -> "Multiple apps match '$appName': ${match.matches.take(8).joinToString { it.name }}. Use a more specific name."
+            AppMatchResult.NotFound -> "Couldn't find installed app matching '$appName'."
+        }
     }
 }
