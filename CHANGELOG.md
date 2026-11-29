@@ -1,3 +1,11 @@
+# Phase 8 — Floating Assistant (implementation; CI pending, device test pending) — 2026-11-29
+- Extended the existing foreground floating overlay service: movable orb, compact panel, open-main-app shortcut, hide/stop action, and nearest-edge docking.
+- Orb coordinates are clamped to display bounds and now persisted across service restarts with SharedPreferences.
+- Panel width is responsive on narrower displays; background microphone remains off in this floating service.
+- Added pure `FloatingOrbPosition` geometry helpers and unit tests for screen bounds, small displays, and nearest-edge docking.
+- CI run #118 (`46244667972`) passed unit tests, APK build, package/component/DEX/archive/signature verification, and artifact upload. The position persistence update is in the latest commit and awaits CI. Physical-device validation remains pending.
+
+
 # Phase 7 — Autonomous Agent (complete; CI verified, device testing pending) — 2026-11-29
 - Android chat integrates a bounded model/tool loop: maximum 6 model rounds and 10 tool calls per user task, sequential tool-result feedback, cancellation, lifecycle updates, and exception containment.
 - Centralized `AgentToolSafetyPolicy` classifies tools: screen inspection is read-only, app launch/back/home are navigation, and screen tap/type/swipe actions require user approval; unknown tools default to confirmation.
