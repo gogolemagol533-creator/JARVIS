@@ -16,14 +16,18 @@ import android.view.View
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import com.ahmad.jarvis.core.ai.ApiConfiguration
+import com.ahmad.jarvis.core.ai.ApiConfigurationValidator
+import com.ahmad.jarvis.core.ai.OpenAiCompatibleClient
+import com.ahmad.jarvis.core.ai.SecureApiKeyStore
 import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var secureApiKeyStore: SecureApiKeyStore
+    private val apiClient = OpenAiCompatibleClient()
     private var apiBaseUrl: String = DEFAULT_API_BASE_URL
     private var apiKeyValue: String = ""
     private var voiceLanguageTag: String = DEFAULT_VOICE_LANGUAGE
@@ -47,8 +51,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        secureApiKeyStore = SecureApiKeyStore(this)
         apiBaseUrl = prefs.getString("base", DEFAULT_API_BASE_URL) ?: DEFAULT_API_BASE_URL
-        apiKeyValue = prefs.getString("key", "") ?: ""
+        apiKeyValue = secureApiKeyStore.migrateFrom(prefs)
         voiceLanguageTag = prefs.getString("voice_language", DEFAULT_VOICE_LANGUAGE)
             ?: DEFAULT_VOICE_LANGUAGE
         responseStyle = prefs.getString("response_style", DEFAULT_RESPONSE_STYLE)
@@ -563,9 +568,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun savePrefs() {
+        secureApiKeyStore.write(apiKeyValue)
         prefs.edit()
             .putString("base", apiBaseUrl)
-            .putString("key", apiKeyValue)
+            .remove(SecureApiKeyStore.LEGACY_KEY)
             .putString("voice_language", voiceLanguageTag)
             .putString("response_style", responseStyle)
             .apply()
@@ -576,67 +582,32 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun key(): String = apiKeyValue.trim()
 
     private fun loadModels() {
-
-        if (key().isBlank()) {
-            status.text = "Enter API key first"
+        val config = currentApiConfiguration()
+        val validationError = ApiConfigurationValidator.validate(config)
+        if (validationError != null) {
+            status.text = validationError
             return
         }
 
         status.text = "Loading models…"
-
-        thread {
-
-            var connection: HttpURLConnection? = null
-
+        thread(name = "jarvis-model-fetch") {
             try {
-
-                connection =
-                    URL("${base()}/models").openConnection() as HttpURLConnection
-
-                connection.requestMethod = "GET"
-                connection.setRequestProperty("Authorization", "Bearer ${key()}")
-                connection.connectTimeout = 15000
-                connection.readTimeout = 20000
-
-                val code = connection.responseCode
-
-                val stream =
-                    if (code in 200..299) {
-                        connection.inputStream
+                val ids = apiClient.fetchModelIds(config)
+                runOnUiThread {
+                    models = ids.toMutableList()
+                    modelSpinner.adapter = createModelAdapter(
+                        models.ifEmpty { listOf("No models returned") }
+                    )
+                    status.text = if (models.isEmpty()) {
+                        "Connected  /  provider returned no models"
                     } else {
-                        connection.errorStream
+                        "CONNECTED  /  ${models.size} MODELS AVAILABLE"
                     }
-
-                val data = stream.bufferedReader().use { it.readText() }
-
-                if (code !in 200..299) {
-                    throw Exception("HTTP $code: $data")
                 }
-
-                val arr = JSONObject(data).getJSONArray("data")
-                val ids = mutableListOf<String>()
-
-                for (i in 0 until arr.length()) {
-                    ids.add(arr.getJSONObject(i).getString("id"))
-                }
-
-                runOnUiThread {
-
-                    models = ids
-
-                    modelSpinner.adapter = createModelAdapter(models)
-
-                    status.text = "CONNECTED  /  ${models.size} MODELS AVAILABLE"
-                }
-
             } catch (e: Exception) {
-
                 runOnUiThread {
-                    status.text = "Model list error: ${e.message}"
+                    status.text = e.message?.take(180) ?: "Model list request failed"
                 }
-
-            } finally {
-                connection?.disconnect()
             }
         }
     }
@@ -1101,56 +1072,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun post(body: JSONObject): JSONObject {
+    private fun currentApiConfiguration(): ApiConfiguration = ApiConfiguration(
+        baseUrl = base(),
+        apiKey = key(),
+        connectTimeoutMillis = ApiConfiguration.DEFAULT_CONNECT_TIMEOUT,
+        readTimeoutMillis = ApiConfiguration.DEFAULT_READ_TIMEOUT
+    )
 
-        var connection: HttpURLConnection? = null
-
-        try {
-
-            connection =
-                URL("${base()}/chat/completions").openConnection() as HttpURLConnection
-
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-
-            connection.setRequestProperty(
-                "Authorization",
-                "Bearer ${key()}"
-            )
-
-            connection.setRequestProperty(
-                "Content-Type",
-                "application/json"
-            )
-
-            connection.connectTimeout = 25000
-            connection.readTimeout = 60000
-
-            connection.outputStream.use {
-                it.write(body.toString().toByteArray(Charsets.UTF_8))
-            }
-
-            val code = connection.responseCode
-
-            val stream =
-                if (code in 200..299) {
-                    connection.inputStream
-                } else {
-                    connection.errorStream
-                }
-
-            val raw = stream.bufferedReader().use { it.readText() }
-
-            if (code !in 200..299) {
-                throw Exception("HTTP $code: $raw")
-            }
-
-            return JSONObject(raw)
-
-        } finally {
-            connection?.disconnect()
-        }
-    }
+    private fun post(body: JSONObject): JSONObject =
+        apiClient.chatCompletion(currentApiConfiguration(), body)
 
     override fun onDestroy() {
 
