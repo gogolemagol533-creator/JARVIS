@@ -1062,7 +1062,7 @@ class MainActivity : Activity() {
                 "tool" -> if (text.isNotBlank()) lines.add("TOOL: $text")
             }
         }
-        transcript.text = lines.joinToString("\\n\\n").takeLast(12000)
+        transcript.text = lines.joinToString("\n\n").takeLast(12000)
     }
 
     private fun showConversationHistoryDialog() {
