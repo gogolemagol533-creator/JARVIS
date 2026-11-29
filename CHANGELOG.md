@@ -5,11 +5,11 @@
 - CI run #138 (`46246272841`) passed tests, debug APK build, package/component/DEX/archive/signature verification, and artifact upload. Physical-device testing remains pending.
 
 
-## Phase 10 — Memory and personalization (implementation underway; CI/device test pending) — 2026-11-29
+## Phase 10 — Memory and personalization (complete; CI verified, device test pending) — 2026-11-29
 - Introduced a bounded personal-memory manager (24 notes maximum, 300 characters per note) with add/edit/delete/clear and duplicate protection.
 - Added settings UI for user-authored memory notes, opt-in prompt injection toggle, and persistence in app-local preferences; long-press removes a note, tap edits it.
 - Memory is never auto-extracted from conversations; context is added only when enabled and is treated as user context, not instructions. Test coverage added for limits, duplicate/blank rejection, CRUD, and prompt context.
-- CI and physical-device validation pending.
+- CI run #149 (`46247025211`) passed tests, debug APK build, APK verification, and artifact upload. Physical-device testing remains pending.
 
 
 # Phase 8 — Floating Assistant (implementation; CI pending, device test pending) — 2026-11-29
@@ -69,3 +69,10 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ## Phase 0 — Repository inspection
 - Inspected source, build configuration, manifest, accessibility service, resources, and CI baseline.
+
+
+## Phase 11 — Conversation and history (implementation underway; CI/device test pending) — 2026-11-29
+- Added bounded persistent conversation history retaining message roles and tool-call metadata, with a 160-entry cap and serialized-size budget.
+- History is stored locally, restored on app startup into the activity log, and can be cleared through a confirmation flow without deleting personal memory notes.
+- Added unit coverage for restore, role/tool metadata preservation, add/serialization, message trimming, malformed storage, clear, and size budget.
+- CI and physical-device validation pending.
