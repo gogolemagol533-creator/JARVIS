@@ -35,6 +35,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var modelTemperature: Double = 0.3
     private var maxResponseTokens: Int = 2048
     private var streamingEnabled: Boolean = true
+    private var manualModelId: String = ""
     @Volatile private var requestCancelled = false
     private lateinit var modelSpinner: Spinner
     private lateinit var cancelRequestButton: Button
@@ -68,6 +69,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         modelTemperature = prefs.getFloat("model_temperature", 0.3f).toDouble().coerceIn(0.0, 2.0)
         maxResponseTokens = prefs.getInt("max_response_tokens", 2048).coerceIn(1, 128000)
         streamingEnabled = prefs.getBoolean("streaming_enabled", true)
+        manualModelId = prefs.getString("manual_model_id", "").orEmpty()
         tts = TextToSpeech(this, this)
 
         applyWindowBranding()
@@ -387,6 +389,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         form.addView(baseField, LinearLayout.LayoutParams(-1, dp(48)))
 
         addGap(form, 14)
+        form.addView(makeText("MANUAL MODEL ID (OPTIONAL)", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val manualModelField = EditText(this).apply {
+            setSingleLine()
+            hint = "Leave empty to use model selector"
+            setText(manualModelId)
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_MUTED)
+            textSize = 14f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+        }
+        form.addView(manualModelField, LinearLayout.LayoutParams(-1, dp(48)))
+
+        addGap(form, 14)
         form.addView(makeText("API KEY", 10f, COLOR_MUTED, true))
         addGap(form, 6)
         val keyField = EditText(this).apply {
@@ -468,6 +485,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     return@setOnClickListener
                 }
 
+                val newManualModel = manualModelField.text.toString().trim()
+                if (newManualModel.any { it.isWhitespace() }) {
+                    manualModelField.error = "Model ID cannot contain spaces"
+                    return@setOnClickListener
+                }
                 val parsedTemperature = temperatureField.text.toString().toDoubleOrNull()
                 if (parsedTemperature == null || parsedTemperature !in 0.0..2.0) {
                     temperatureField.error = "Enter a value between 0 and 2"
@@ -492,6 +514,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 apiKeyValue = newKey
                 modelTemperature = parsedTemperature
                 maxResponseTokens = parsedTokens
+                manualModelId = newManualModel
                 streamingEnabled = streamingCheck.isChecked
                 savePrefs()
                 dialog.dismiss()
@@ -661,6 +684,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .putFloat("model_temperature", modelTemperature.toFloat())
             .putInt("max_response_tokens", maxResponseTokens)
             .putBoolean("streaming_enabled", streamingEnabled)
+            .putString("manual_model_id", manualModelId)
             .apply()
     }
 
@@ -971,6 +995,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun selectedModel(): String {
+        if (manualModelId.isNotBlank()) return manualModelId
         return models.getOrNull(modelSpinner.selectedItemPosition)
             ?: "gpt-4o-mini"
     }
