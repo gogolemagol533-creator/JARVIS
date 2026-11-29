@@ -86,7 +86,7 @@ Branch: `main`
 | 7 — Autonomous agent | Complete (CI verified; device test pending) | 6 rounds / 10 tool calls; sequential tool feedback, cancellation/error handling, policy-classified confirmations for sensitive UI actions, and stop-on-denial behavior |
 | 8 — Floating assistant | Complete (CI verified; device test pending) | Run #121 succeeded; overlay, movable orb, dock-to-edge, saved position, compact panel |
 | 9 — App launcher and device commands | Complete (CI verified; device test pending) | Searchable launcher UI, read-only app catalog tool, ambiguity-safe launch matcher and tests |
-| 10 — Memory and personalization | Pending | User-controlled persistent memory |
+| 10 — Memory and personalization | In progress | User-authored local notes, opt-in AI context, CRUD UI and bounded manager; CI pending |
 | 11 — Conversation and history | Pending | Persistent and bounded context |
 | 12 — Settings and personalization | Pending | Persistent settings and diagnostics |
 | 13 — Security and safety | Pending | Enforced confirmation gates |
@@ -94,4 +94,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Phase 8 latest CI run #121 (`46245020937`) succeeded. Phase 9 CI run #138 (`46246272841`) succeeded; next is Phase 10 — Memory and personalization. Physical-device testing remains pending.
+Phase 9 CI run #138 (`46246272841`) succeeded; next is Phase 10 — Memory and personalization. Physical-device testing remains pending.
