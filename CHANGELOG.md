@@ -15,6 +15,15 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ## [Unreleased]
 
+## Phase 4 — Voice system (initial implementation) — 2026-11-29
+- Introduced an Activity-scoped `VoiceInteractionController` to own Android SpeechRecognizer and TextToSpeech lifecycle instead of the legacy speech-recognition Activity-result flow.
+- Added partial transcript status feedback, final transcript callbacks into the existing chat pipeline, and a retry policy that stops on missing microphone permission.
+- Recognition now pauses during AI processing and resumes after TTS completion; fallback resume covers unavailable speech output.
+- Added Activity background pause/resume and resource cleanup on destruction.
+- Added three policy tests for permission-error handling and bounded retry/resume delays.
+- **Phase 4 remains in progress:** CI has not yet verified the latest source; wake-word/always-on background listening and real-device voice testing remain pending.
+
+
 ### Phase 2 — Brand, UX and onboarding preferences — 2026-11-29
 - Introduced a premium graphite command-center home screen with restrained cyan/silver accents, clearer information hierarchy, and reusable visual components.
 - Moved API configuration into a dedicated dialog while retaining existing preference keys and API/model operations.
