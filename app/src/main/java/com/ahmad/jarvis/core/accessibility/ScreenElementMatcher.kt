@@ -5,7 +5,7 @@ object ScreenElementMatcher {
   val q=query.trim(); if(q.isEmpty()) return null
   val exact=elements.filter{it.label.equals(q,true)}
   if(exact.size==1)return exact.first()
-  if(exact.size>1return null
+  if(exact.size>1)return null
   return elements.filter{it.label.contains(q,true)}.singleOrNull()
  }
  fun ambiguityCount(elements:List<ScreenElement>,query:String):Int {
