@@ -1227,7 +1227,11 @@ class MainActivity : Activity() {
                         toolCount++
                         moveTaskTo(AgentTaskState.EXECUTING, "Tool $toolCount/$maxToolCalls: $toolName")
                         val toolArgs = JSONObject(fn.optString("arguments", "{}"))
-                        val toolResult = if (AgentToolSafetyPolicy.requiresUserConfirmation(toolName)) {
+                        val validationError = AgentToolInputValidator.validate(toolName, toolArgs)
+                        val toolResult = if (validationError != null) {
+                            finalAnswer = "درخواست ابزار به دلیل ورودی نامعتبر متوقف شد."
+                            "Rejected tool input: $validationError"
+                        } else if (AgentToolSafetyPolicy.requiresUserConfirmation(toolName)) {
                             if (requestToolConfirmation(toolName, toolArgs)) execute(toolName, toolArgs)
                             else {
                                 finalAnswer = "عملیات حساس به درخواست شما تأیید نشد؛ ادامه اجرای آن متوقف شد."
