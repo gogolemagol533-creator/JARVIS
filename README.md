@@ -15,7 +15,9 @@ Native Android personal AI assistant, developed incrementally.
 - OpenAI-compatible transport separated into `OpenAiCompatibleClient`, with model retrieval, chat completion, SSE streaming (including streamed tool-call deltas), request cancellation, safe error messages, and one bounded retry for transient model-list retrieval errors.
 - Model discovery and optional manual model ID.
 - Adjustable temperature, maximum response tokens, connect timeout, response timeout, and streaming toggle.
-- Persistent Persian/English voice preference used by Android speech recognition and Text-to-Speech.
+- Persian/English voice preference used by a dedicated voice controller for Android speech recognition and Text-to-Speech.
+- Recognition callback loop with partial-result feedback, recoverable-error retry policy, and microphone-permission-aware stopping.
+- Recognition pauses during AI processing and resumes when the spoken response finishes; Activity lifecycle pause/resume and resource cleanup are handled.
 - Persistent Concise/Balanced/Detailed response preference applied to the AI system instruction.
 - Accessibility service for visible text, app launch, coordinate gestures, text entry, Back, and Home.
 - Pure Kotlin agent task lifecycle foundation and unit tests.
@@ -30,10 +32,10 @@ See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verifi
 - Conversation history is currently in memory only.
 - The Activity does not yet use the Agent state machine; multi-round observe/act/verify is not complete.
 - Sensitive-action confirmation is not yet enforced by a central policy engine.
-- Speech input uses Android's recognition UI, not a persistent wake-word service.
+- Voice recognition is now managed through Android SpeechRecognizer callbacks, but it is not wake-word, always-on, or background listening. Wake-word detection and a privacy-compliant foreground service remain future work.
 - A floating overlay, persistent memory, Room database, Compose UI, and central settings/repository architecture are not yet implemented.
 - Voice-language choice controls speech and default AI language; the whole application UI has not yet been localized.
-- Physical-device installation, runtime behavior, accessibility interaction, and target-device usability review remain unverified.
+- Phase 4 voice changes are awaiting CI verification and physical-device testing. Physical-device installation, runtime behavior, accessibility interaction, and target-device usability review remain unverified.
 
 ## Build and verification
 
