@@ -50,15 +50,16 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     fun tapByLabel(query: String): String {
         val nodes = collectNodes()
-        val elements = nodes.mapIndexed(::element)
+        val elements = nodes.mapIndexed { index, node -> element(node, index) }
         val match = ScreenElementMatcher.resolve(elements, query)
         if (match == null) return if (ScreenElementMatcher.ambiguityCount(elements, query) > 1)
             "Ambiguous label '$query'. Inspect and use a more specific label."
         else "No accessible element matched '$query'."
         var node = nodes.getOrNull(match.index)
         repeat(5) {
-            if (node != null && node.isClickable) {
-                val success = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            val current = node
+            if (current != null && current.isClickable) {
+                val success = current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 return if (success) "Click dispatched to '${match.label}'. Re-inspect to confirm the resulting screen."
                 else "Android rejected the click on '${match.label}'."
             }
