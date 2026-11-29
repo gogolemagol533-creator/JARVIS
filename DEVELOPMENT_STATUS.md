@@ -45,9 +45,9 @@ Branch: `main`
 ## Phase 6 — Accessibility and Android interaction (implementation + CI complete; device review pending)
 - Added bounded accessibility tree traversal (up to 350 nodes and 12,000 characters) with accessible labels, widget class, and click/edit/scroll flags.
 - Added semantic click-by-label tool: exact label takes priority; unique partial label is accepted; ambiguous labels are rejected rather than guessed. Click dispatch is explicitly reported as dispatched, not guaranteed completed; inspect again to confirm.
-- Text entry is still limited to the currently focused editable field. Coordinate tap and swipe remain available as fallback.
-- Added pure matcher tests for exact-vs-partial matching, unique partial resolution, ambiguity rejection, blank query, and duplicate exact labels.
-- CI run #74 (`46240728344`) was pending at the checkpoint; do not mark Phase 6 complete until CI succeeds and remaining interaction checks are addressed.
+- Text entry remains limited to the currently focused editable field. Coordinate tap and swipe are available as fallback; gesture points are validated against display bounds and swipe duration is capped to 100–1,500 ms.
+- Added matcher tests for exact-vs-partial matching, unique partial resolution, ambiguity rejection, blank query, and duplicate exact labels; gesture tests cover bounds, non-finite inputs, endpoints, and duration caps.
+- CI run #96 (`46243437638`) succeeded: unit tests, APK build, package/component/DEX/archive/signature verification, and artifact upload.
 
 ## Actual current application architecture
 - `MainActivity.kt` still owns UI, request orchestration, conversation history, tool dispatch, and voice controller integration; API transport is extracted.
