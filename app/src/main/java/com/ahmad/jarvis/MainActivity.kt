@@ -1050,7 +1050,7 @@ class MainActivity : Activity() {
                     $languageInstruction
                     $styleInstruction
                     Use tools to interact with the phone only when useful.
-                    Inspect the screen before acting when needed.
+                    Inspect the screen before interacting. Prefer screen_read and tap_by_label for unique accessible labels; use coordinate gestures only when semantic controls are unavailable. After each action, inspect again and report that an action was dispatched rather than claiming success until the resulting UI is observed.
                     Never send messages, delete, purchase, or perform sensitive irreversible actions without explicit confirmation.
                     Explain briefly what you are doing.
                     If Accessibility is unavailable, ask the user to enable it.
@@ -1095,8 +1095,17 @@ class MainActivity : Activity() {
 
         add(
             "screen_read",
-            "Read visible UI text from current screen",
+            "Inspect the current Android accessibility tree. Prefer this before any interaction.",
             empty
+        )
+
+        add(
+            "tap_by_label",
+            "Click a uniquely identified visible UI element by its accessible text or description. If ambiguous, inspect and refine the label.",
+            JSONObject()
+                .put("type", "object")
+                .put("properties", JSONObject().put("label", JSONObject().put("type", "string")))
+                .put("required", JSONArray().put("label"))
         )
 
         add(
@@ -1184,7 +1193,10 @@ class MainActivity : Activity() {
         return when (name) {
 
             "screen_read" ->
-                svc.visibleText()
+                svc.inspectScreen()
+
+            "tap_by_label" ->
+                svc.tapByLabel(args.getString("label"))
 
             "launch_app" ->
                 svc.launchApp(args.optString("name"))
