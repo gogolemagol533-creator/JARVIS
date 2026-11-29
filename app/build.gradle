@@ -1,8 +1,12 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 
 android {
     namespace 'com.ahmad.jarvis'
     compileSdk 35
+
     defaultConfig {
         applicationId 'com.ahmad.jarvis'
         minSdk 26
