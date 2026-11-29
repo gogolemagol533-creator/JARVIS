@@ -1,3 +1,13 @@
+## Phase 12 — Settings hub and diagnostics (implementation started; CI/device test pending) — 2026-11-29
+- Reworked the header SETUP action to open a central settings hub with routes to API/model configuration, voice/response preferences, personal memory, conversation history, Accessibility settings, and system diagnostics.
+- Added a diagnostics view showing API host (not full URL/key), API-key configured state, model selection, language/style, streaming status, microphone permission, Accessibility status, memory status/count, and saved-history count.
+- API key remains masked/not displayed; diagnostics are informational and do not claim to verify live connectivity.
+- CI validation pending.
+
+## Phase 11 — Conversation and history (complete; CI verified, device test pending) — 2026-11-29
+- Bounded local conversation history preserves message roles and tool metadata, restores on app startup, and supports clearing with confirmation without affecting memory.
+- CI run #160 (`46247875742`) succeeded: unit tests, debug APK build, APK package/components/DEX/archive/signature verification, and artifact upload. Physical-device testing remains pending.
+
 ## Phase 9 — App launcher and device commands (complete; CI verified, device test pending) — 2026-11-29
 - Searchable installed-app launcher with label/package matching, package-name search, and duplicate-label disambiguation.
 - Favorites can be pinned/unpinned by long-press and are persisted; favorites sort first.
