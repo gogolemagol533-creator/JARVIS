@@ -1,0 +1,16 @@
+BUILD JARVIS APK WITH GITHUB ACTIONS
+
+1) Create/login to GitHub and make a NEW repository (suggested name: JARVISMobileAgent).
+2) Upload the contents of this folder to the repository (including the hidden .github folder).
+3) Open the repository -> Actions tab.
+4) Select "Build JARVIS APK" on the left -> "Run workflow" -> "Run workflow".
+   If Actions is not shown, wait for the first upload/push or refresh the page.
+5) Wait for the workflow to finish with a green check.
+6) Open the completed workflow run, scroll to Artifacts, and download "JARVIS-debug-APK".
+7) Extract the downloaded artifact ZIP. Install the APK on the phone and allow install from this source if Android asks.
+
+
+NOTES
+- This produces a debug APK, not a Play Store release.
+- Build success does not mean all app features are tested. Test with simple commands first.
+- Never upload API keys or personal secrets to GitHub. The API key is entered inside JARVIS after installation.
