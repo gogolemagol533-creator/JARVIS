@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityEvent
 import com.ahmad.jarvis.core.accessibility.ScreenElement
 import com.ahmad.jarvis.core.accessibility.ScreenElementMatcher
+import com.ahmad.jarvis.core.accessibility.ScreenGestureValidator
 
 class JarvisAccessibilityService : AccessibilityService() {
     companion object {
@@ -75,13 +76,17 @@ class JarvisAccessibilityService : AccessibilityService() {
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
     fun tap(x: Float, y: Float): Boolean {
+        val metrics = resources.displayMetrics
+        if (!ScreenGestureValidator.isPointInside(x, y, metrics.widthPixels, metrics.heightPixels)) return false
         val p = Path().apply { moveTo(x, y) }
         val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 100)).build()
         return dispatchGesture(g, null, null)
     }
     fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long = 400): Boolean {
+        val metrics = resources.displayMetrics
+        if (!ScreenGestureValidator.isSwipeInside(x1, y1, x2, y2, metrics.widthPixels, metrics.heightPixels)) return false
         val p = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
-        val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, duration.coerceIn(100, 1500))).build()
+        val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, ScreenGestureValidator.safeDuration(duration))).build()
         return dispatchGesture(g, null, null)
     }
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
