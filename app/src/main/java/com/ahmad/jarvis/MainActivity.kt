@@ -167,7 +167,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         modelCard.addView(modelSpinner, LinearLayout.LayoutParams(-1, dp(48)))
         addGap(modelCard, 4)
-        modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED))
+        modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED, false))
         content.addView(modelCard)
 
         addGap(content, 12)
