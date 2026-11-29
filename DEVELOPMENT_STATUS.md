@@ -75,7 +75,7 @@ Branch: `main`
 | 4 — Voice system | Complete (CI verified) | Foreground voice loop; background/wake-word and device test deferred |
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
 | 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
-| 7 — Autonomous agent | In progress | Added bounded multi-round engine, monotonic budgets, sequential tool result feedback, approval callback for consequential tools, cancellation checks, exception containment; integration into Android chat still pending |
+| 7 — Autonomous agent | In progress | Bounded multi-round agent loop integrated into Android chat (6 rounds / 10 tools max), with sequential feedback, cancellation and exception handling; central sensitive-action confirmation remains pending |
 | 8 — Floating assistant | Pending | Overlay and compliant foreground service |
 | 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
