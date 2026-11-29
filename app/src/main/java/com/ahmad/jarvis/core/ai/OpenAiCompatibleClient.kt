@@ -20,9 +20,10 @@ class OpenAiCompatibleClient {
     fun fetchModelIds(config: ApiConfiguration): List<String> {
         validateOrThrow(config)
         var attempt = 0
-        val payload = while (true) {
+        var payload: JSONObject? = null
+        while (payload == null) {
             try {
-                break request(config, "GET", "/models", null)
+                payload = request(config, "GET", "/models", null)
             } catch (error: ApiClientException) {
                 if (!ApiRetryPolicy.shouldRetryModelFetch(error, attempt)) throw error
                 attempt++
@@ -34,7 +35,8 @@ class OpenAiCompatibleClient {
                 }
             }
         }
-        val data = payload.optJSONArray("data") ?: JSONArray()
+        val modelPayload = payload ?: throw ApiProtocolException("Model discovery returned no response.")
+        val data = modelPayload.optJSONArray("data") ?: JSONArray()
         val ids = ArrayList<String>(data.length())
         for (index in 0 until data.length()) {
             val id = data.optJSONObject(index)?.optString("id")?.trim().orEmpty()
