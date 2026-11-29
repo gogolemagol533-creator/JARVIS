@@ -6,11 +6,16 @@ data class ApiConfiguration(
     val baseUrl: String,
     val apiKey: String,
     val connectTimeoutMillis: Int = DEFAULT_CONNECT_TIMEOUT,
-    val readTimeoutMillis: Int = DEFAULT_READ_TIMEOUT
+    val readTimeoutMillis: Int = DEFAULT_READ_TIMEOUT,
+    val temperature: Double = DEFAULT_TEMPERATURE,
+    val maxResponseTokens: Int = DEFAULT_MAX_RESPONSE_TOKENS,
+    val streamingEnabled: Boolean = true
 ) {
     companion object {
         const val DEFAULT_CONNECT_TIMEOUT = 15_000
         const val DEFAULT_READ_TIMEOUT = 60_000
+        const val DEFAULT_TEMPERATURE = 0.3
+        const val DEFAULT_MAX_RESPONSE_TOKENS = 2048
     }
 }
 
@@ -30,6 +35,8 @@ object ApiConfigurationValidator {
         if (config.apiKey.isBlank()) return "API key is required."
         if (config.connectTimeoutMillis !in 1_000..120_000) return "Connect timeout must be between 1 and 120 seconds."
         if (config.readTimeoutMillis !in 1_000..180_000) return "Response timeout must be between 1 and 180 seconds."
+        if (config.temperature !in 0.0..2.0) return "Temperature must be between 0 and 2."
+        if (config.maxResponseTokens !in 1..128_000) return "Maximum response tokens must be between 1 and 128000."
         return null
     }
 
