@@ -40,12 +40,13 @@ class AgentLoopEngine(private val budget: AgentLoopBudget = AgentLoopBudget()) {
             for (call in calls) {
                 if (isCancelled()) return AgentLoopResult.Cancelled(budget.modelRounds, budget.toolCalls, transcript.toList())
                 if (!budget.reserveToolCall()) return AgentLoopResult.LimitReached("Tool-call limit reached", budget.modelRounds, budget.toolCalls, transcript.toList())
-                val output = if (requiresConfirmation(call) && !confirmTool(call)) {
-                    "Action denied or not confirmed; tool was not executed."
-                } else {
-                    try { executeTool(call) } catch (e: Exception) {
-                        "Tool failed: ${e.message ?: "unknown error"}"
-                    }
+                if (requiresConfirmation(call) && !confirmTool(call)) {
+                    val denied = AgentToolResult(call, "Action denied or not confirmed; tool was not executed.")
+                    transcript.add(denied)
+                    return AgentLoopResult.LimitReached("Sensitive action was not confirmed", budget.modelRounds, budget.toolCalls, transcript.toList())
+                }
+                val output = try { executeTool(call) } catch (e: Exception) {
+                    "Tool failed: ${e.message ?: "unknown error"}"
                 }
                 transcript.add(AgentToolResult(call, output))
             }
