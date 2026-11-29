@@ -1,30 +1,31 @@
 # JARVIS Mobile Agent
 
-Native Android assistant prototype and incremental development project.
+Native Android personal AI assistant, developed incrementally.
 
 **Creator:** Ahmadfiroozi  
 **Application ID:** `com.ahmad.jarvis`
 
-## Current verified capabilities
+## Current app experience
 
-- OpenAI-compatible API configuration and model-list retrieval.
-- Persian system speech-recognition activity integration.
-- Persian Android Text-to-Speech integration.
-- Chat Completions requests with one tool-call batch.
+- Dark graphite JARVIS command-center home screen with restrained cyan/silver accents.
+- First-launch onboarding for introduction, API setup, microphone, and optional Accessibility.
+- Dedicated API setup dialog for endpoint and key.
+- Existing OpenAI-compatible API model retrieval and chat completion flow.
+- Persian system speech-recognition activity and Android Text-to-Speech integration.
 - Accessibility service for visible text, app launch, coordinate gestures, text entry, Back, and Home.
-- A pure Kotlin agent-task lifecycle foundation with unit tests.
+- Pure Kotlin agent task lifecycle foundation and six unit tests.
 
-The repository is under active development. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verified limitations.
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for phase tracking and verified limitations.
 
 ## Current prototype limitations
 
-- API key is currently stored in ordinary SharedPreferences. Do not treat this prototype storage as encrypted.
-- Conversation history is currently in memory only and is not retained across process restarts.
-- Tool execution is not yet a full observe/act/verify loop; the lifecycle foundation does not mean the Activity already uses it.
+- API key remains stored in ordinary SharedPreferences, not encrypted. The settings screen discloses this limitation.
+- Conversation history is currently in memory only.
+- The Activity does not yet use the new Agent state machine; multi-round observe/act/verify is not complete.
 - Sensitive-action confirmation is not yet enforced by a central policy engine.
 - Speech input uses Android's recognition UI, not a persistent wake-word service.
-- A floating overlay, persistent memory, Room database, and Compose UI are not yet implemented.
-- Physical-device installation and behavior require testing on the target device.
+- A floating overlay, persistent memory, Room database, MVVM/repository migration, and Compose UI are not yet implemented.
+- UI layout, voice behavior and permissions need validation on the target Android device.
 
 ## Build and verification
 
@@ -35,14 +36,14 @@ The repository is under active development. See [DEVELOPMENT_STATUS.md](DEVELOPM
 - Compile SDK: 35
 - Minimum SDK: 26
 
-The GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, builds the real debug APK, checks APK integrity and required manifest components, verifies the debug signature, and uploads the APK only after validation. It runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
+The GitHub Actions workflow at `.github/workflows/android.yml` runs unit tests, builds the debug APK, checks APK integrity and required manifest components, verifies the debug signature, and uploads the APK only after validation. It runs on pushes to `main`, pull requests targeting `main`, and manual dispatch.
 
-The repository currently has no checked-in Gradle Wrapper; CI installs the pinned Gradle version directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for the verified CI build.
+The repository has no checked-in Gradle Wrapper; CI installs Gradle 8.9 directly. Open the repository in a compatible Android Studio installation or use the Actions artifact for the CI build.
 
 ## Setup
 
 1. Install the debug APK on an Android device.
-2. Open JARVIS and enter an OpenAI-compatible API Base URL and API key.
+2. Open JARVIS and enter an OpenAI-compatible API Base URL and API key in API Settings.
 3. Load models and select the desired model.
 4. Enable JARVIS Accessibility manually in Android Settings only when you intend to use phone interaction.
 5. Grant microphone permission to use speech recognition.
