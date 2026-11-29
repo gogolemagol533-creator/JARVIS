@@ -9,7 +9,7 @@ Branch: `main`
 - **Phase 1 — Foundation: initial agent lifecycle and test foundation implemented; broader MVVM/repository separation remains.**
 - **Phase 2 — Brand identity and UX: initial design implementation and CI verification completed; target-device visual/usability review remains.**
 - **Phase 3 — AI engine and API management: implementation and CI verification completed.**
-- **Phase 4 — Voice system: first lifecycle-managed recognition/TTS implementation committed; CI verification pending, wake-word support remains unimplemented.**
+- **Phase 4 — Voice system: foreground voice interaction lifecycle implemented and CI/APK verified; wake-word/background listening is deferred to the floating-assistant service design. Physical-device voice testing remains pending.**
 - **Phase 15 — CI/CD and APK automation: full test/build/APK verification passed on Phase 3 source.**
 - Latest Phase 3 source commit: `d447d7b15a617347b3e7f7525734462ac79986cc`; documentation checkpoint commit: `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6`.
 - Phase 2 CI run #11: `46236733292`, conclusion `success`.
@@ -69,6 +69,19 @@ Branch: `main`
 - Added pure policy tests for permission-error handling and retry/resume timing.
 - **Not implemented in this checkpoint:** wake-word detection, always-on foreground listening, background microphone service, offline speech recognition guarantee, and physical-device voice testing. Always-on microphone behavior is intentionally not added without foreground-service/privacy design.
 
+## Phase 4 implementation — voice interaction loop
+
+- Replaced Activity-result-based recognition UI with an Activity-scoped `VoiceInteractionController` using Android `SpeechRecognizer` callbacks.
+- Added partial-transcript feedback and final transcript handoff into the existing AI conversation path.
+- Centralized TTS initialization, language selection, speak/stop/shutdown, and utterance-completion callback handling.
+- Recognition pauses during AI generation and resumes after TTS finishes, with a fallback resume path when speech output is unavailable.
+- Recognition callbacks and retry timers are gated while paused/backgrounded; Activity lifecycle pause/resume and resource cleanup are handled.
+- Recoverable recognition retries use a 700 ms delay and are capped at five; microphone-permission failures stop immediately.
+- Added three policy tests for permission handling, the exact retry ceiling, and delay bounds.
+- **CI verification:** run #57, [46239051994](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46239051994), succeeded on commit `434e56ec01cdc6e75298548388b23e612d8744d8`. Unit tests, debug APK build, package/component/DEX/archive/signature verification, and artifact upload all passed.
+- Verified debug APK artifact ID `15300902986`, size 2,093,977 bytes; independently extracted and ZIP-tested. SHA-256: `d85dbdf5089e6f52c04380dfc7e9673065bc4cee6d31a263f783698d99353cea`.
+- **Deferred:** wake-word detection, always-on foreground microphone service, offline speech guarantee, and physical-device voice test. Background listening requires a separate explicit opt-in/privacy, notification, and battery design.
+
 ## Phase 3 CI verification
 - Workflow run: [#31 — `46237833798`](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46237833798).
 - Verified commit: `4b208d4b4d4c2009226c6ecbf680118cc8d95ef6` (documentation-only commit; application source identical to `d447d7b15a617347b3e7f7525734462ac79986cc`).
@@ -92,7 +105,7 @@ Branch: `main`
 3. Current Activity does not yet consume the new task state machine; bounded multi-round planning, post-action observation, and independent verification remain pending.
 4. Accessibility results are not consistently followed by a fresh screen observation and postcondition check.
 5. Safety is currently expressed in prompt text; no hardcoded central confirmation gate exists yet.
-6. Voice now uses an Activity-scoped callback recognizer with partial results and lifecycle pause/resume; it is not wake-word/always-on or background listening. TTS still relies on installed system voices.
+6. Voice uses the new lifecycle-managed callback controller with partial transcripts, retry caps, foreground guards, and TTS completion handling. It is not wake-word/always-on; TTS relies on installed system voices.
 7. No floating overlay, persistent memory, Room database, Compose UI, or MVVM/repository migration is implemented.
 8. UI language preferences currently control voice input/output and AI response language; the entire application interface has not yet been localized.
 9. No physical-device test has been evidenced.
@@ -105,7 +118,7 @@ Branch: `main`
 | 1 — Foundation and architecture | In progress | Lifecycle state model/tests complete; repository/ViewModel boundaries remain |
 | 2 — Brand identity and UX | Implementation complete; device review pending | Command center, icon, onboarding, voice language, response style and API settings implemented |
 | 3 — AI engine and API management | Complete (CI verified) | Secure key, model discovery/manual ID, generation settings, SSE streaming, cancel, bounded model-list retry |
-| 4 — Voice system | In progress | Controller, partial transcripts, retry guard, pause/resume and TTS completion handling implemented; CI and device tests pending, wake-word deferred |
+| 4 — Voice system | Complete (CI verified) | Foreground voice loop/controller, partial transcripts, pause/resume, capped retries, and TTS completion; wake-word/background service and physical-device review deferred |
 | 5 — Command center | Pending | Further state integration after architecture work |
 | 6 — Accessibility and Android interaction | Pending | Semantic nodes, bounds, observations and safe actions |
 | 7 — Autonomous agent | Pending | Validated tools, bounded planning and verification loop |
@@ -119,4 +132,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | Current pipeline runs tests, builds, validates, and uploads APK; PR trigger not yet exercised |
 
 ## Next action
-Finish Phase 4 verification and device validation; evaluate wake-word/foreground-service architecture with explicit microphone privacy and battery constraints. Do not claim always-on voice until implemented and tested.
+Proceed to Phase 5 — command-center/task-state integration, while preserving the verified Phase 4 voice loop. Wake-word/background microphone capability remains deferred until the floating-assistant phase can design explicit opt-in, notification, privacy, and battery behavior. Physical-device voice validation is still required.
