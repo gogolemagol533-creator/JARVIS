@@ -12,6 +12,14 @@ class PersonalMemoryManagerTest {
         assertEquals("Prefers Persian", manager.all().single().text)
     }
 
+    @Test fun addRejectsBlankAndDuplicateIds() {
+        val manager = PersonalMemoryManager()
+        assertFalse(manager.add("Note", ""))
+        assertTrue(manager.add("First", "same-id"))
+        assertFalse(manager.add("Second", "same-id"))
+        assertEquals(1, manager.all().size)
+    }
+
     @Test fun updateAndRemoveAreIdBased() {
         val manager = PersonalMemoryManager()
         manager.add("Old note", "id-1")
