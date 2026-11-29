@@ -9,6 +9,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import com.ahmad.jarvis.core.voice.VoiceRecognitionPolicy
 
@@ -22,6 +23,7 @@ class VoiceInteractionController(
         fun onStatus(message: String)
         fun onFinalTranscript(text: String)
         fun onPartialTranscript(text: String)
+        fun onSpeechFinished()
         fun onSpeechEngineUnavailable(message: String)
     }
 
@@ -66,9 +68,10 @@ class VoiceInteractionController(
         }
     }
 
-    fun speak(text: String) {
-        if (destroyed || text.isBlank()) return
-        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.nanoTime()}")
+    fun speak(text: String): Boolean {
+        if (destroyed || !initialized || text.isBlank()) return false
+        val result = textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.nanoTime()}")
+        return result == TextToSpeech.SUCCESS
     }
 
     fun shutdown() {
@@ -89,6 +92,11 @@ class VoiceInteractionController(
         if (destroyed) return
         if (status == TextToSpeech.SUCCESS) {
             initialized = true
+            textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String) {}
+                override fun onDone(utteranceId: String) { callbacks.onSpeechFinished() }
+                override fun onError(utteranceId: String) { callbacks.onSpeechFinished() }
+            })
             applyTtsLanguage()
         } else callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
     }
