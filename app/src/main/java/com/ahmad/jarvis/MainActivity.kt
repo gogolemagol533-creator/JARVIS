@@ -60,6 +60,8 @@ class MainActivity : Activity() {
     private lateinit var voiceController: VoiceInteractionController
 
     private val history = JSONArray()
+    private val memoryManager = com.ahmad.jarvis.core.memory.PersonalMemoryManager()
+    private var memoryEnabled = false
 
     private val REQ_MIC = 102
 
@@ -67,6 +69,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        memoryEnabled = prefs.getBoolean("memory_enabled", false)
+        loadPersonalMemory()
         secureApiKeyStore = SecureApiKeyStore(this)
         apiBaseUrl = prefs.getString("base", DEFAULT_API_BASE_URL) ?: DEFAULT_API_BASE_URL
         apiKeyValue = secureApiKeyStore.migrateFrom(prefs)
@@ -268,6 +272,12 @@ class MainActivity : Activity() {
             setOnClickListener { showPreferencesDialog() }
         }
         content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(46)))
+
+        addGap(content, 8)
+        val memoryButton = makeActionButton("MEMORY & PERSONALIZATION", COLOR_SURFACE, COLOR_TEXT).apply {
+            setOnClickListener { showMemoryDialog() }
+        }
+        content.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(46)))
 
         addGap(content, 8)
         val floatingButton = makeActionButton(
@@ -762,6 +772,103 @@ class MainActivity : Activity() {
         builder.setCancelable(true).show()
     }
 
+    private fun loadPersonalMemory() {
+        memoryManager.clear()
+        val saved = prefs.getString("personal_memory_json", "[]") ?: "[]"
+        try {
+            val array = JSONArray(saved)
+            for (i in 0 until array.length()) {
+                val item = array.getJSONObject(i)
+                memoryManager.add(item.optString("text"), item.optString("id"))
+            }
+        } catch (_: Exception) {
+            memoryManager.clear()
+        }
+    }
+
+    private fun persistPersonalMemory() {
+        val array = JSONArray()
+        memoryManager.all().forEach { entry ->
+            array.put(JSONObject().put("id", entry.id).put("text", entry.text))
+        }
+        prefs.edit().putString("personal_memory_json", array.toString()).putBoolean("memory_enabled", memoryEnabled).apply()
+    }
+
+    private fun showMemoryDialog() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val enableSwitch = Switch(this).apply {
+            text = "Use saved memory in AI replies"
+            isChecked = memoryEnabled
+            setTextColor(COLOR_TEXT)
+        }
+        root.addView(enableSwitch)
+        root.addView(makeText("Only notes you add here are saved. They stay on this device and can be edited or deleted.", 12f, COLOR_MUTED, false))
+        addGap(root, 10)
+        val list = ListView(this)
+        root.addView(list, LinearLayout.LayoutParams(-1, dp(220)))
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val addButton = makeActionButton("ADD NOTE", COLOR_ACCENT, COLOR_BUTTON_TEXT)
+        controls.addView(addButton, LinearLayout.LayoutParams(0, dp(44), 1f))
+        val clearButton = makeActionButton("CLEAR ALL", COLOR_SURFACE, COLOR_TEXT)
+        val clearParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginStart = dp(8) }
+        controls.addView(clearButton, clearParams)
+        root.addView(controls)
+
+        val dialog = AlertDialog.Builder(this).setTitle("PERSONAL MEMORY").setView(root)
+            .setPositiveButton("SAVE", null).setNegativeButton("CLOSE", null).create()
+
+        fun refreshList() {
+            list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, memoryManager.all().map { it.text })
+        }
+        fun noteEditor(existing: com.ahmad.jarvis.core.memory.PersonalMemoryEntry? = null) {
+            val input = EditText(this).apply {
+                setText(existing?.text ?: "")
+                hint = "e.g. Prefer short Persian answers"
+                setTextColor(COLOR_TEXT)
+                setHintTextColor(COLOR_MUTED)
+            }
+            AlertDialog.Builder(this).setTitle(if (existing == null) "ADD MEMORY" else "EDIT MEMORY")
+                .setView(input)
+                .setPositiveButton("SAVE") { _, _ ->
+                    val text = input.text.toString().trim()
+                    val success = if (existing == null) {
+                        memoryManager.add(text, java.util.UUID.randomUUID().toString())
+                    } else memoryManager.update(existing.id, text)
+                    if (success) {
+                        persistPersonalMemory()
+                        refreshList()
+                    } else Toast.makeText(this, "Empty, duplicate, or memory limit reached", Toast.LENGTH_SHORT).show()
+                }.setNegativeButton("CANCEL", null).show()
+        }
+        refreshList()
+        list.setOnItemClickListener { _, _, position, _ -> noteEditor(memoryManager.all().getOrNull(position)) }
+        list.setOnItemLongClickListener { _, _, position, _ ->
+            val item = memoryManager.all().getOrNull(position)
+            if (item != null) AlertDialog.Builder(this).setMessage("Delete this memory note?")
+                .setPositiveButton("DELETE") { _, _ -> memoryManager.remove(item.id); persistPersonalMemory(); refreshList() }
+                .setNegativeButton("CANCEL", null).show()
+            true
+        }
+        addButton.setOnClickListener { noteEditor() }
+        clearButton.setOnClickListener {
+            AlertDialog.Builder(this).setMessage("Delete every saved memory note?")
+                .setPositiveButton("CLEAR") { _, _ -> memoryManager.clear(); persistPersonalMemory(); refreshList() }
+                .setNegativeButton("CANCEL", null).show()
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                memoryEnabled = enableSwitch.isChecked
+                persistPersonalMemory()
+                dialog.dismiss()
+                status.text = if (memoryEnabled) "MEMORY ENABLED" else "MEMORY DISABLED"
+            }
+        }
+        dialog.show()
+    }
+
     private fun showPreferencesDialog() {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1112,6 +1219,7 @@ class MainActivity : Activity() {
                     Never send messages, delete, purchase, or perform sensitive irreversible actions without explicit confirmation.
                     Explain briefly what you are doing.
                     If Accessibility is unavailable, ask the user to enable it.
+                    ${if (memoryEnabled) memoryManager.promptContext() else ""}
                     """.trimIndent()
                 )
         )
