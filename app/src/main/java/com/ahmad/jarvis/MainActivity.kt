@@ -494,9 +494,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         form.addView(streamingCheck)
 
+        val formScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(form)
+        }
         val dialog = android.app.AlertDialog.Builder(this)
             .setTitle("API CONNECTION")
-            .setView(form)
+            .setView(formScroll)
             .setPositiveButton("SAVE & LOAD MODELS", null)
             .setNegativeButton("CANCEL", null)
             .create()
