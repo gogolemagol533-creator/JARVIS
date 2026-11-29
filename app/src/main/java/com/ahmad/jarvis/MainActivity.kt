@@ -1195,6 +1195,16 @@ class MainActivity : Activity() {
         if (listening && !processing) voiceController.resume()
     }
 
+    override fun onPause() {
+        if (listening) voiceController.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (listening && !processing) voiceController.resume()
+    }
+
     override fun onDestroy() {
 
         listening = false
