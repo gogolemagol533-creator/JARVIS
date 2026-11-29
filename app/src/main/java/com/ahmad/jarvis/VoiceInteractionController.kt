@@ -32,6 +32,7 @@ class VoiceInteractionController(
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private var listening = false
+    private var paused = false
     private var initialized = false
     private var destroyed = false
     private var languageTag = "fa-IR"
@@ -46,22 +47,26 @@ class VoiceInteractionController(
     fun start() {
         if (destroyed) return
         listening = true
+        paused = false
         beginRecognition()
     }
 
     fun stop() {
         listening = false
+        paused = false
         handler.removeCallbacks(restartRunnable)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
     }
 
     fun pause() {
+        paused = true
         handler.removeCallbacks(restartRunnable)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
     }
 
     fun resume() {
         if (listening && !destroyed) {
+            paused = false
             handler.removeCallbacks(restartRunnable)
             try { speechRecognizer?.cancel() } catch (_: Exception) {}
             handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RESUME_DELAY_MS)
@@ -77,6 +82,7 @@ class VoiceInteractionController(
     fun shutdown() {
         destroyed = true
         listening = false
+        paused = false
         handler.removeCallbacks(restartRunnable)
         try {
             speechRecognizer?.cancel()
@@ -111,7 +117,7 @@ class VoiceInteractionController(
     private val restartRunnable = Runnable { beginRecognition() }
 
     private fun beginRecognition() {
-        if (!listening || destroyed) return
+        if (!listening || paused || destroyed) return
         if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
             listening = false
             callbacks.onSpeechEngineUnavailable("Speech recognition is unavailable on this device")
@@ -137,7 +143,7 @@ class VoiceInteractionController(
     }
 
     private fun scheduleRetry() {
-        if (listening && !destroyed) {
+        if (listening && !paused && !destroyed) {
             handler.removeCallbacks(restartRunnable)
             handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RETRY_DELAY_MS)
         }
@@ -150,7 +156,7 @@ class VoiceInteractionController(
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
         override fun onError(error: Int) {
-            if (!listening || destroyed) return
+            if (!listening || paused || destroyed) return
             if (!VoiceRecognitionPolicy.shouldRetry(error)) {
                 listening = false
                 callbacks.onSpeechEngineUnavailable("Microphone permission is required")
@@ -160,11 +166,12 @@ class VoiceInteractionController(
             scheduleRetry()
         }
         override fun onResults(results: Bundle?) {
-            if (!listening || destroyed) return
+            if (!listening || paused || destroyed) return
             val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
             if (transcript.isNotBlank()) callbacks.onFinalTranscript(transcript) else scheduleRetry()
         }
         override fun onPartialResults(partialResults: Bundle?) {
+            if (!listening || paused || destroyed) return
             val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
             if (text.isNotBlank()) callbacks.onPartialTranscript(text)
         }
