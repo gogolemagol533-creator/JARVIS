@@ -13,6 +13,8 @@ import android.view.View
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
+import com.ahmad.jarvis.core.agent.AgentTaskState
+import com.ahmad.jarvis.core.agent.AgentTaskStateMachine
 import com.ahmad.jarvis.core.ai.ApiConfiguration
 import com.ahmad.jarvis.core.ai.ApiConfigurationValidator
 import com.ahmad.jarvis.core.ai.OpenAiCompatibleClient
@@ -41,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var streamingPreview: TextView
     private val streamingText = StringBuilder()
     private lateinit var status: TextView
+    private lateinit var taskProgress: TextView
+    private val taskStateMachine = AgentTaskStateMachine()
     private lateinit var transcript: TextView
     private lateinit var startBtn: Button
 
@@ -134,6 +138,12 @@ class MainActivity : Activity() {
             background = roundedBackground(COLOR_ACCENT_SOFT, 20)
         }
         content.addView(status, LinearLayout.LayoutParams(-2, -2))
+        addGap(content, 6)
+        taskProgress = makeText("TASK / IDLE", 11f, COLOR_MUTED, true).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = roundedBackground(COLOR_SURFACE, 14, COLOR_BORDER)
+        }
+        content.addView(taskProgress, LinearLayout.LayoutParams(-1, -2))
         addGap(content, 14)
 
         content.addView(makeText("A clearer way to get things done.", 25f, COLOR_TEXT, true))
@@ -849,6 +859,8 @@ class MainActivity : Activity() {
 
         processing = true
         if (listening) voiceController.pause()
+        beginTask()
+        moveTaskTo(AgentTaskState.PLANNING, "Preparing AI plan")
 
         runOnUiThread {
             status.text = "PROCESSING  /  WAITING FOR AI RESPONSE"
@@ -888,14 +900,17 @@ class MainActivity : Activity() {
                 if (calls != null && calls.length() > 0) {
 
                     history.put(msg)
+                    moveTaskTo(AgentTaskState.EXECUTING, "Executing ${calls.length()} device action(s)")
 
                     for (i in 0 until calls.length()) {
 
                         val call = calls.getJSONObject(i)
                         val fn = call.getJSONObject("function")
 
+                        val toolName = fn.getString("name")
+                        moveTaskTo(AgentTaskState.EXECUTING, "Action ${i + 1}/${calls.length()}: $toolName")
                         val result = execute(
-                            fn.getString("name"),
+                            toolName,
                             JSONObject(fn.optString("arguments", "{}"))
                         )
 
@@ -907,6 +922,7 @@ class MainActivity : Activity() {
                         )
                     }
 
+                    moveTaskTo(AgentTaskState.VERIFYING, "Reviewing action results")
                     val follow = post(
                         JSONObject()
                                     .put("model", selectedModel())
@@ -929,6 +945,7 @@ class MainActivity : Activity() {
 
                     append("JARVIS: $finalMsg")
                     speak(finalMsg)
+                    moveTaskTo(AgentTaskState.COMPLETED, "Task completed")
 
                 } else {
 
@@ -938,12 +955,20 @@ class MainActivity : Activity() {
                             .put("content", content)
                     )
 
+                    moveTaskTo(AgentTaskState.EXECUTING, "Generating assistant response")
+                    moveTaskTo(AgentTaskState.VERIFYING, "Checking response state")
                     append("JARVIS: $content")
                     speak(content)
+                    moveTaskTo(AgentTaskState.COMPLETED, "Response ready")
                 }
 
             } catch (e: Exception) {
 
+                if (requestCancelled) {
+                    safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
+                } else {
+                    safelyEndTask(AgentTaskState.FAILED, "Task failed")
+                }
                 append(if (requestCancelled) "Request cancelled." else "Error: ${e.message}")
                 speak("مشکلی در ارتباط با سرویس پیش آمد")
 
@@ -959,6 +984,38 @@ class MainActivity : Activity() {
 
                 // Voice resumes when the queued TTS utterance finishes.
             }
+        }
+    }
+
+    private fun beginTask() {
+        if (taskStateMachine.state.isTerminal) taskStateMachine.reset()
+        taskStateMachine.start()
+        renderTaskState(AgentTaskState.UNDERSTANDING, "Understanding request")
+    }
+
+    private fun moveTaskTo(next: AgentTaskState, detail: String) {
+        if (taskStateMachine.state == next) {
+            renderTaskState(next, detail)
+            return
+        }
+        taskStateMachine.transitionTo(next)
+        renderTaskState(next, detail)
+    }
+
+    private fun safelyEndTask(next: AgentTaskState, detail: String) {
+        try {
+            if (!taskStateMachine.state.isTerminal) moveTaskTo(next, detail)
+        } catch (_: IllegalArgumentException) {
+            runOnUiThread { taskProgress.text = "TASK / ${next.name.replace('_', ' ')}  •  $detail" }
+        }
+    }
+
+    private fun renderTaskState(state: AgentTaskState, detail: String) {
+        runOnUiThread {
+            taskProgress.text = "TASK / ${state.name.replace('_', ' ')}  •  $detail"
+            taskProgress.setTextColor(
+                if (state == AgentTaskState.COMPLETED) COLOR_ACCENT else COLOR_MUTED
+            )
         }
     }
 
