@@ -322,58 +322,39 @@ class MainActivity : Activity() {
     }
 
     private fun showAppLauncherDialog() {
-        val launchableApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
-            .mapNotNull { info ->
-                val launchIntent = packageManager.getLaunchIntentForPackage(info.packageName) ?: return@mapNotNull null
-                packageManager.getApplicationLabel(info).toString() to launchIntent
-            }
-            .distinctBy { it.first }
-            .sortedBy { it.first.lowercase(Locale.ROOT) }
-
-        if (launchableApps.isEmpty()) {
-            AlertDialog.Builder(this).setTitle("APP LAUNCHER")
-                .setMessage("No launchable apps were found.")
-                .setPositiveButton("OK", null).show()
-            return
-        }
-
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-        }
-        val search = EditText(this).apply {
-            hint = "Search installed apps"
-            setSingleLine()
-            setTextColor(COLOR_TEXT)
-            setHintTextColor(COLOR_MUTED)
-            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-        }
-        layout.addView(search, LinearLayout.LayoutParams(-1, dp(48)))
-        val list = ListView(this)
-        val names = launchableApps.map { it.first }.toMutableList()
-        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, names)
-        list.adapter = adapter
-        layout.addView(list, LinearLayout.LayoutParams(-1, dp(420)))
-        val dialog = AlertDialog.Builder(this).setTitle("APP LAUNCHER")
-            .setView(layout).setNegativeButton("CLOSE", null).create()
-        search.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                adapter.filter.filter(s?.toString().orEmpty())
-            }
-            override fun afterTextChanged(s: android.text.Editable?) {}
+        val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA).mapNotNull { info ->
+            val launchIntent = packageManager.getLaunchIntentForPackage(info.packageName) ?: return@mapNotNull null
+            Triple(packageManager.getApplicationLabel(info).toString(), info.packageName, launchIntent)
+        }.sortedWith(compareBy({it.first.lowercase(Locale.ROOT)},{it.second.lowercase(Locale.ROOT)}))
+        if(apps.isEmpty()){AlertDialog.Builder(this).setTitle("APP LAUNCHER").setMessage("No launchable apps were found.").setPositiveButton("OK",null).show();return}
+        val byDisplay=apps.associate { app -> "${app.first} — ${app.second}" to app }
+        val favorites=prefs.getStringSet("launcher_favorites",emptySet()).orEmpty().toMutableSet()
+        fun sortedNames():List<String> = byDisplay.keys.sortedWith(compareBy<String>({if(favorites.contains(byDisplay[it]?.second))0 else 1},{it.lowercase(Locale.ROOT)}))
+        val displayNames=sortedNames()
+        val layout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(8),dp(16),dp(8))}
+        val search=EditText(this).apply{hint="Search name or package";setSingleLine();setTextColor(COLOR_TEXT);setHintTextColor(COLOR_MUTED);background=roundedBackground(COLOR_SURFACE,12,COLOR_BORDER);setPadding(dp(12),dp(10),dp(12),dp(10))}
+        layout.addView(search,LinearLayout.LayoutParams(-1,dp(48)))
+        val list=ListView(this);val adapter=ArrayAdapter(this,android.R.layout.simple_list_item_1,displayNames.toMutableList());list.adapter=adapter
+        layout.addView(list,LinearLayout.LayoutParams(-1,dp(420)))
+        val dialog=AlertDialog.Builder(this).setTitle("APP LAUNCHER").setView(layout).setNegativeButton("CLOSE",null).create()
+        search.addTextChangedListener(object:android.text.TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,before:Int,count:Int,after:Int){adapter.filter.filter(s?.toString().orEmpty())}
+            override fun afterTextChanged(s:android.text.Editable?){}
         })
-        list.setOnItemClickListener { _, _, position, _ ->
-            val selectedName = adapter.getItem(position)?.toString() ?: return@setOnItemClickListener
-            val selected = launchableApps.firstOrNull { it.first == selectedName } ?: return@setOnItemClickListener
-            try {
-                startActivity(selected.second)
-                status.text = "APP LAUNCH REQUESTED / $selectedName"
-                dialog.dismiss()
-            } catch (_: Exception) {
-                status.text = "COULD NOT LAUNCH / $selectedName"
-            }
+        list.setOnItemClickListener{_,_,position,_->
+            val display=adapter.getItem(position)?.toString()?:return@setOnItemClickListener
+            val selected=byDisplay[display]?:return@setOnItemClickListener
+            try{startActivity(selected.third);status.text="APP LAUNCH REQUESTED / ${selected.first}";dialog.dismiss()}catch(_:Exception){status.text="COULD NOT LAUNCH / ${selected.first}"}
+        }
+        list.setOnItemLongClickListener{_,_,position,_->
+            val display=adapter.getItem(position)?.toString()?:return@setOnItemLongClickListener true
+            val selected=byDisplay[display]?:return@setOnItemLongClickListener true
+            if(!favorites.add(selected.second))favorites.remove(selected.second)
+            prefs.edit().putStringSet("launcher_favorites",favorites.toSet()).apply()
+            adapter.clear();adapter.addAll(sortedNames())
+            Toast.makeText(this,if(favorites.contains(selected.second))"Pinned to favorites" else "Removed from favorites",Toast.LENGTH_SHORT).show()
+            true
         }
         dialog.show()
     }
@@ -1297,7 +1278,7 @@ class MainActivity : Activity() {
             val apps = packageManager.getInstalledApplications(0)
                 .mapNotNull { info ->
                     if (packageManager.getLaunchIntentForPackage(info.packageName) == null) null
-                    else packageManager.getApplicationLabel(info).toString()
+                    else "${packageManager.getApplicationLabel(info)} — ${info.packageName}"
                 }
                 .distinct()
                 .sortedBy { it.lowercase(Locale.ROOT) }
