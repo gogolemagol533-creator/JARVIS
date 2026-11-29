@@ -33,6 +33,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var voiceLanguageTag: String = DEFAULT_VOICE_LANGUAGE
     private var responseStyle: String = DEFAULT_RESPONSE_STYLE
     private var modelTemperature: Double = 0.3
+    private var connectTimeoutSeconds: Int = 15
+    private var responseTimeoutSeconds: Int = 60
     private var maxResponseTokens: Int = 2048
     private var streamingEnabled: Boolean = true
     private var manualModelId: String = ""
@@ -67,6 +69,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         responseStyle = prefs.getString("response_style", DEFAULT_RESPONSE_STYLE)
             ?: DEFAULT_RESPONSE_STYLE
         modelTemperature = prefs.getFloat("model_temperature", 0.3f).toDouble().coerceIn(0.0, 2.0)
+        connectTimeoutSeconds = prefs.getInt("connect_timeout_seconds", 15).coerceIn(1, 120)
+        responseTimeoutSeconds = prefs.getInt("response_timeout_seconds", 60).coerceIn(1, 180)
         maxResponseTokens = prefs.getInt("max_response_tokens", 2048).coerceIn(1, 128000)
         streamingEnabled = prefs.getBoolean("streaming_enabled", true)
         manualModelId = prefs.getString("manual_model_id", "").orEmpty()
@@ -455,6 +459,32 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         form.addView(maxTokensField, LinearLayout.LayoutParams(-1, dp(48)))
 
+        addGap(form, 14)
+        form.addView(makeText("CONNECT TIMEOUT (SECONDS, 1–120)", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val connectTimeoutField = EditText(this).apply {
+            setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(connectTimeoutSeconds.toString())
+            setTextColor(COLOR_TEXT)
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        form.addView(connectTimeoutField, LinearLayout.LayoutParams(-1, dp(48)))
+
+        addGap(form, 14)
+        form.addView(makeText("RESPONSE TIMEOUT (SECONDS, 1–180)", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val responseTimeoutField = EditText(this).apply {
+            setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(responseTimeoutSeconds.toString())
+            setTextColor(COLOR_TEXT)
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        form.addView(responseTimeoutField, LinearLayout.LayoutParams(-1, dp(48)))
+
         addGap(form, 12)
         val streamingCheck = CheckBox(this).apply {
             text = "Enable streamed responses"
@@ -500,8 +530,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     maxTokensField.error = "Enter 1 to 128000 tokens"
                     return@setOnClickListener
                 }
+                val parsedConnectTimeout = connectTimeoutField.text.toString().toIntOrNull()
+                if (parsedConnectTimeout == null || parsedConnectTimeout !in 1..120) {
+                    connectTimeoutField.error = "Enter 1 to 120 seconds"
+                    return@setOnClickListener
+                }
+                val parsedResponseTimeout = responseTimeoutField.text.toString().toIntOrNull()
+                if (parsedResponseTimeout == null || parsedResponseTimeout !in 1..180) {
+                    responseTimeoutField.error = "Enter 1 to 180 seconds"
+                    return@setOnClickListener
+                }
                 val candidate = ApiConfiguration(
                     newBase, newKey,
+                    connectTimeoutMillis = parsedConnectTimeout * 1000,
+                    readTimeoutMillis = parsedResponseTimeout * 1000,
                     temperature = parsedTemperature,
                     maxResponseTokens = parsedTokens,
                     streamingEnabled = streamingCheck.isChecked
@@ -514,6 +556,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 apiKeyValue = newKey
                 modelTemperature = parsedTemperature
                 maxResponseTokens = parsedTokens
+                connectTimeoutSeconds = parsedConnectTimeout
+                responseTimeoutSeconds = parsedResponseTimeout
                 manualModelId = newManualModel
                 streamingEnabled = streamingCheck.isChecked
                 savePrefs()
@@ -683,6 +727,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .putString("response_style", responseStyle)
             .putFloat("model_temperature", modelTemperature.toFloat())
             .putInt("max_response_tokens", maxResponseTokens)
+            .putInt("connect_timeout_seconds", connectTimeoutSeconds)
+            .putInt("response_timeout_seconds", responseTimeoutSeconds)
             .putBoolean("streaming_enabled", streamingEnabled)
             .putString("manual_model_id", manualModelId)
             .apply()
@@ -1199,8 +1245,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun currentApiConfiguration(): ApiConfiguration = ApiConfiguration(
         baseUrl = base(),
         apiKey = key(),
-        connectTimeoutMillis = ApiConfiguration.DEFAULT_CONNECT_TIMEOUT,
-        readTimeoutMillis = ApiConfiguration.DEFAULT_READ_TIMEOUT,
+        connectTimeoutMillis = connectTimeoutSeconds * 1000,
+        readTimeoutMillis = responseTimeoutSeconds * 1000,
         temperature = modelTemperature,
         maxResponseTokens = maxResponseTokens,
         streamingEnabled = streamingEnabled
