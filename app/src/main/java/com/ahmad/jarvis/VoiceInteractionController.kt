@@ -33,6 +33,7 @@ class VoiceInteractionController(
     private var textToSpeech: TextToSpeech? = null
     private var listening = false
     private var paused = false
+    private var retryAttempt = 0
     private var initialized = false
     private var destroyed = false
     private var languageTag = "fa-IR"
@@ -137,21 +138,27 @@ class VoiceInteractionController(
             }
             speechRecognizer?.startListening(intent)
         } catch (_: Exception) {
-            callbacks.onStatus("Speech recognition could not start")
-            scheduleRetry()
+            scheduleRetry(SpeechRecognizer.ERROR_CLIENT)
         }
     }
 
-    private fun scheduleRetry() {
-        if (listening && !paused && !destroyed) {
+    private fun scheduleRetry(errorCode: Int) {
+        if (!listening || paused || destroyed) return
+        retryAttempt += 1
+        if (!VoiceRecognitionPolicy.shouldRetry(errorCode, retryAttempt)) {
+            listening = false
             handler.removeCallbacks(restartRunnable)
-            handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RETRY_DELAY_MS)
+            callbacks.onStatus("Voice recognition stopped after repeated errors. Tap Start to try again.")
+            return
         }
+        callbacks.onStatus(errorLabel(errorCode) + " (retry $retryAttempt/${VoiceRecognitionPolicy.MAX_RETRIES})")
+        handler.removeCallbacks(restartRunnable)
+        handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RETRY_DELAY_MS)
     }
 
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) { callbacks.onStatus("LISTENING / SPEECH ACTIVE") }
-        override fun onBeginningOfSpeech() { callbacks.onStatus("HEARING SPEECH…") }
+        override fun onBeginningOfSpeech() { retryAttempt = 0; callbacks.onStatus("HEARING SPEECH…") }
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
@@ -162,13 +169,15 @@ class VoiceInteractionController(
                 callbacks.onSpeechEngineUnavailable("Microphone permission is required")
                 return
             }
-            callbacks.onStatus(errorLabel(error))
-            scheduleRetry()
+            scheduleRetry(error)
         }
         override fun onResults(results: Bundle?) {
             if (!listening || paused || destroyed) return
             val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
-            if (transcript.isNotBlank()) callbacks.onFinalTranscript(transcript) else scheduleRetry()
+            if (transcript.isNotBlank()) {
+                retryAttempt = 0
+                callbacks.onFinalTranscript(transcript)
+            } else scheduleRetry(SpeechRecognizer.ERROR_NO_MATCH)
         }
         override fun onPartialResults(partialResults: Bundle?) {
             if (!listening || paused || destroyed) return
