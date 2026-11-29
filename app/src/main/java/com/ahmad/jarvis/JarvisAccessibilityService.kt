@@ -10,6 +10,9 @@ import android.view.accessibility.AccessibilityEvent
 import com.ahmad.jarvis.core.accessibility.ScreenElement
 import com.ahmad.jarvis.core.accessibility.ScreenElementMatcher
 import com.ahmad.jarvis.core.accessibility.ScreenGestureValidator
+import com.ahmad.jarvis.core.device.AppMatchResult
+import com.ahmad.jarvis.core.device.InstalledAppEntry
+import com.ahmad.jarvis.core.device.InstalledAppMatcher
 
 class JarvisAccessibilityService : AccessibilityService() {
     companion object {
