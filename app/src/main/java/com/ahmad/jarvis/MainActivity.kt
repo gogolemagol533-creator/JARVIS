@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var voiceController: VoiceInteractionController
 
     private val history = JSONArray()
+    private val conversationHistory = com.ahmad.jarvis.core.history.ConversationHistoryManager()
     private val memoryManager = com.ahmad.jarvis.core.memory.PersonalMemoryManager()
     private var memoryEnabled = false
 
@@ -321,6 +322,12 @@ class MainActivity : Activity() {
         addGap(activityCard, 6)
         activityCard.addView(streamingPreview)
         content.addView(activityCard)
+
+        addGap(content, 8)
+        val historyButton = makeActionButton("CONVERSATION HISTORY", COLOR_SURFACE, COLOR_TEXT).apply {
+            setOnClickListener { showConversationHistoryDialog() }
+        }
+        content.addView(historyButton, LinearLayout.LayoutParams(-1, dp(46)))
 
         addGap(content, 14)
         content.addView(
@@ -1027,6 +1034,42 @@ class MainActivity : Activity() {
             }
         }
     }
+
+    private fun restoreConversationHistory() {
+        conversationHistory.restore(prefs.getString("conversation_history_json", null))
+        val restored = conversationHistory.all()
+        for (i in 0 until restored.length()) history.put(restored.getJSONObject(i))
+    }
+
+    private fun recordHistory(message: JSONObject) {
+        val serialized = conversationHistory.add(message)
+        prefs.edit().putString("conversation_history_json", serialized).apply()
+        history.put(JSONObject(message.toString()))
+        while (history.length() > 160) history.remove(0)
+    }
+
+    private fun showConversationHistoryDialog() {
+        val count = conversationHistory.size()
+        AlertDialog.Builder(this)
+            .setTitle("CONVERSATION HISTORY")
+            .setMessage("Saved locally on this device. $count message entries are stored. History is bounded to keep storage and AI context manageable.")
+            .setNeutralButton("CLEAR HISTORY") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("CLEAR SAVED HISTORY?")
+                    .setMessage("This permanently removes the saved conversation history from this device. Personal memory notes are not affected.")
+                    .setNegativeButton("CANCEL", null)
+                    .setPositiveButton("CLEAR") { _, _ ->
+                        conversationHistory.clear()
+                        history.clear()
+                        prefs.edit().putString("conversation_history_json", "[]").apply()
+                        if (::transcript.isInitialized) transcript.text = "Conversation history cleared."
+                        status.text = "HISTORY CLEARED"
+                    }.show()
+            }
+            .setPositiveButton("CLOSE", null)
+            .show()
+    }
+
 
     private fun append(s: String) {
 
