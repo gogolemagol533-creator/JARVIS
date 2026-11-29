@@ -14,6 +14,11 @@ Branch: `main`
 - **Phase 6 — Accessibility and Android interaction: implementation complete and CI verified; physical-device testing remains pending.**
 - **Phase 7 — Autonomous Agent: bounded multi-round loop, centralized tool-risk classification, confirmation dialog for sensitive interactions, denial-stop behavior, and CI verification completed; device testing pending.**
 - **Phase 8 — Floating Assistant: overlay launcher, draggable orb, panel, edge docking, bounds checks, and saved position implemented; latest CI verification pending, device test pending.**
+- **Phase 9 — App launcher and device commands: implementation in progress; CI/device verification pending.**
+  - Searchable installed-app launcher UI added.
+  - Agent app catalog tool `list_apps` added and classified read-only.
+  - App launch matching now prefers exact names, accepts only unique partial matches, and reports ambiguity instead of launching arbitrarily.
+  - Added app matcher helper and unit tests.
 - **Phase 15 — CI/CD and APK automation: active pipeline.**
 - Phase 5 verified commit: `ada94c076c6446f92aa8be5b611e98a90e96ddc0`; CI #66 `46239636912` succeeded.
 - Phase 6 CI run #96 `46243437638` passed unit tests, APK build, package/component/DEX/archive/signature validation, and artifact upload.
@@ -78,8 +83,8 @@ Branch: `main`
 | 5 — Command center/task state | Complete (CI verified) | Lifecycle integrated with chat; independent device verification deferred |
 | 6 — Accessibility and Android interaction | Complete (CI verified; device test pending) | Bounded inspection, semantic label click, display-bounded gestures, test coverage |
 | 7 — Autonomous agent | Complete (CI verified; device test pending) | 6 rounds / 10 tool calls; sequential tool feedback, cancellation/error handling, policy-classified confirmations for sensitive UI actions, and stop-on-denial behavior |
-| 8 — Floating assistant | Implementation complete; CI/device verification pending | Foreground overlay, movable orb, dock-to-edge, saved position, compact panel |
-| 9 — App launcher and device commands | Pending | Supported device APIs and package visibility |
+| 8 — Floating assistant | Complete (CI verified; device test pending) | Run #121 succeeded; overlay, movable orb, dock-to-edge, saved position, compact panel |
+| 9 — App launcher and device commands | In progress | Searchable launcher UI, read-only app catalog tool, ambiguity-safe launch matcher and tests |
 | 10 — Memory and personalization | Pending | User-controlled persistent memory |
 | 11 — Conversation and history | Pending | Persistent and bounded context |
 | 12 — Settings and personalization | Pending | Persistent settings and diagnostics |
@@ -88,4 +93,4 @@ Branch: `main`
 | 15 — CI/CD and APK automation | In progress | CI tests/build/verification/upload; broader PR and device testing pending |
 
 ## Next action
-Verify the latest Phase 8 position-persistence commit in CI, then begin Phase 9 — App launcher and device commands. Physical-device testing of overlays and earlier phases remains pending.
+Phase 8 latest CI run #121 (`46245020937`) succeeded. Phase 9 implementation is underway; CI must verify the latest Phase 9 source. Physical-device testing remains pending.
