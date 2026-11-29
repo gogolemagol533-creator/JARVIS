@@ -7,30 +7,32 @@ Native Android personal AI assistant, developed incrementally.
 
 ## Current app experience
 - Graphite command-center interface and onboarding.
-- Persian/English voice input and Android Text-to-Speech (foreground voice session).
+- Persian/English foreground voice input and Android Text-to-Speech.
 - OpenAI-compatible client with encrypted API-key storage, model discovery/manual ID, generation settings, streaming, cancellation, and safe errors.
-- Accessibility screen inspection with bounded node traversal and unique-label semantic click; coordinate gestures remain fallback.
-- Task-state progress strip and agent lifecycle model.
-- Phase 6 accessibility work is in progress; Phase 7 bounded multi-round agent-loop engine is being implemented (CI pending). See [Development Status](DEVELOPMENT_STATUS.md) and [Changelog](CHANGELOG.md).
-
-## Current limitations
-- MainActivity remains monolithic; complete MVVM/repository separation is pending.
-- Provider/API and voice behavior have not been tested on a physical device.
-- Semantic label click dispatch is not equivalent to verified UI outcome; the app must re-inspect.
-- Text input currently requires an already-focused editable field.
-- Bounded multi-round agent orchestration and central sensitive-action confirmation are not implemented.
-- Voice is foreground-only: no wake-word or always-on/background microphone service.
-- Conversation history is in memory only; persistent memory and history are pending.
-- Floating overlay, Compose UI, UI localization, and architecture migration remain future phases.
+- Accessibility screen inspection with bounded node traversal and ambiguity-safe semantic click; coordinate gestures remain fallback.
+- Bounded multi-round agent orchestration with explicit confirmation for sensitive actions, cancellation, loop budgets, and fail-closed tool validation.
+- Floating assistant overlay with draggable orb and compact panel.
+- Installed-app launcher with safe ambiguity handling and favorites.
+- Opt-in, user-authored personal memory and locally persisted conversation history.
+- Central settings hub and privacy-conscious diagnostics.
 
 ## Build and verification
 - Android Gradle Plugin 8.7.3, Kotlin 2.0.21, JDK 17, Gradle 8.9 in CI, compile SDK 35, min SDK 26.
-- CI workflow runs unit tests, builds the debug APK, verifies archive/package/components/DEX/signature, and uploads artifact.
-- Phase 5 CI: [run #66](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46239636912), successful.
-- Phase 6 CI #78 failed a matcher test expectation, corrected in #79 (queued): [view #79](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46242147306). Phase 7 bounded agent budget foundation is underway.
+- Main CI workflow runs unit tests, builds the debug APK, validates package/components/DEX/archive/signature, and uploads a 14-day artifact.
+- Tagging a version as `vX.Y.Z` starts the beta release workflow. It reruns unit tests, builds a versioned APK, verifies package/signature/archive, calculates SHA-256, and publishes a GitHub prerelease with the APK and checksum.
+- Beta APKs are debug-signed for testing only. Production distribution requires a protected release keystore and GitHub Actions secrets; no private signing material is stored in the repository.
+- CI run #173 passed the Phase 14 QA regression suite and APK verification: [workflow run](https://github.com/gogolemagol533-creator/JARVIS/actions/runs/46269029479).
+
+## Current limitations
+- MainActivity remains monolithic; complete MVVM/repository migration is incomplete.
+- Provider/API behavior, voice interaction, overlay, accessibility actions, and app launching still require physical-device testing.
+- Semantic click dispatch does not prove the intended UI outcome; the app must re-inspect.
+- Text input currently requires an already-focused editable field.
+- Voice is foreground-only; wake-word and always-on/background microphone listening are not implemented.
+- The CI beta release is debug-signed and is not a production-signed release.
 
 ## Setup
-1. Install the CI debug APK.
+1. Install the CI debug APK or a tagged beta APK.
 2. Configure an HTTPS OpenAI-compatible API endpoint/key; select or enter a model.
 3. Enable Accessibility manually only if phone interaction is desired.
 4. Grant microphone permission for voice.

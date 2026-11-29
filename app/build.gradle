@@ -3,6 +3,9 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def jarvisVersionName = providers.gradleProperty('jarvisVersionName').getOrElse('0.1.0')
+def jarvisVersionCode = providers.gradleProperty('jarvisVersionCode').getOrElse('1').toInteger()
+
 android {
     namespace 'com.ahmad.jarvis'
     compileSdk 35
@@ -11,8 +14,8 @@ android {
         applicationId 'com.ahmad.jarvis'
         minSdk 26
         targetSdk 28
-        versionCode 1
-        versionName '0.1.0'
+        versionCode jarvisVersionCode
+        versionName jarvisVersionName
     }
 
     compileOptions {
