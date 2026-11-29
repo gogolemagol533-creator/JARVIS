@@ -82,7 +82,7 @@ class MainActivity : Activity() {
                 if (::status.isInitialized && listening && !processing) status.text = "HEARING / $text".take(160)
             }
             override fun onSpeechFinished() {
-                if (listening && !processing && ::transcript.isInitialized) {
+                if (listening && ::transcript.isInitialized) {
                     transcript.postDelayed({ if (listening && !processing) voiceController.resume() }, 350)
                 }
             }
@@ -836,7 +836,9 @@ class MainActivity : Activity() {
 
     private fun speak(s: String) {
         runOnUiThread {
-            if (!voiceController.speak(s) && listening && !processing) voiceController.resume()
+            if (!voiceController.speak(s) && listening && ::transcript.isInitialized) {
+                transcript.postDelayed({ if (listening && !processing) voiceController.resume() }, 500)
+            }
         }
     }
 
