@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import com.ahmad.jarvis.core.voice.VoiceRecognitionPolicy
 
 /** Activity-scoped owner for SpeechRecognizer and TextToSpeech. */
 class VoiceInteractionController(
@@ -61,7 +62,7 @@ class VoiceInteractionController(
         if (listening && !destroyed) {
             handler.removeCallbacks(restartRunnable)
             try { speechRecognizer?.cancel() } catch (_: Exception) {}
-            handler.postDelayed(restartRunnable, 350)
+            handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RESUME_DELAY_MS)
         }
     }
 
@@ -130,7 +131,7 @@ class VoiceInteractionController(
     private fun scheduleRetry() {
         if (listening && !destroyed) {
             handler.removeCallbacks(restartRunnable)
-            handler.postDelayed(restartRunnable, 700)
+            handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RETRY_DELAY_MS)
         }
     }
 
@@ -142,7 +143,7 @@ class VoiceInteractionController(
         override fun onEndOfSpeech() { callbacks.onStatus("PROCESSING SPEECH…") }
         override fun onError(error: Int) {
             if (!listening || destroyed) return
-            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+            if (!VoiceRecognitionPolicy.shouldRetry(error)) {
                 listening = false
                 callbacks.onSpeechEngineUnavailable("Microphone permission is required")
                 return
