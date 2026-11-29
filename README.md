@@ -11,7 +11,7 @@ Native Android personal AI assistant, developed incrementally.
 - OpenAI-compatible client with encrypted API-key storage, model discovery/manual ID, generation settings, streaming, cancellation, and safe errors.
 - Accessibility screen inspection with bounded node traversal and unique-label semantic click; coordinate gestures remain fallback.
 - Task-state progress strip and agent lifecycle model.
-- Phase 6 accessibility work is in progress; Phase 7 bounded agent-loop foundation has started. See [Development Status](DEVELOPMENT_STATUS.md) and [Changelog](CHANGELOG.md).
+- Phase 6 accessibility work is in progress; Phase 7 bounded multi-round agent-loop engine is being implemented (CI pending). See [Development Status](DEVELOPMENT_STATUS.md) and [Changelog](CHANGELOG.md).
 
 ## Current limitations
 - MainActivity remains monolithic; complete MVVM/repository separation is pending.
