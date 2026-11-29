@@ -177,7 +177,7 @@ class FloatingAssistantService : Service() {
     private fun clampOrbPosition() {
         val metrics = resources.displayMetrics
         orbParams.x = FloatingOrbPosition.clampX(orbParams.x, metrics.widthPixels, orbParams.width)
-        orbParams.y = FloatingOrbPosition.clampY(orbParams.y, metrics.heightPixels, orbParams.height))
+        orbParams.y = FloatingOrbPosition.clampY(orbParams.y, metrics.heightPixels, orbParams.height)
     }
 
     private fun dockOrbToNearestEdge() {
