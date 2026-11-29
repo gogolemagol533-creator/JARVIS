@@ -11,6 +11,7 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.os.Build
 import android.os.IBinder
+import android.content.Context
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -67,8 +68,9 @@ class FloatingAssistantService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.END
-            x = dp(18); y = dp(110)
+            x = floatingPrefs().getInt(KEY_ORB_X, dp(18)); y = floatingPrefs().getInt(KEY_ORB_Y, dp(110))
         }
+        clampOrbPosition()
         root.setOnClickListener { togglePanel() }
         installDrag(root)
         windowManager.addView(root, orbParams)
@@ -165,7 +167,7 @@ class FloatingAssistantService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) togglePanel()
+                    if (moved) saveOrbPosition() else togglePanel()
                     true
                 }
                 else -> true
@@ -184,7 +186,14 @@ class FloatingAssistantService : Service() {
         val metrics = resources.displayMetrics
         orbParams.x = FloatingOrbPosition.nearestEdgeX(orbParams.x, metrics.widthPixels, orbParams.width)
         clampOrbPosition()
+        saveOrbPosition()
         try { orbView?.let { windowManager.updateViewLayout(it, orbParams) } } catch (_: Exception) {}
+    }
+
+    private fun floatingPrefs() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun saveOrbPosition() {
+        floatingPrefs().edit().putInt(KEY_ORB_X, orbParams.x).putInt(KEY_ORB_Y, orbParams.y).apply()
     }
 
     private fun openMainActivity() {
@@ -256,6 +265,9 @@ class FloatingAssistantService : Service() {
         const val ACTION_STOP = "com.ahmad.jarvis.FLOAT_STOP"
         const val ACTION_OPEN = "com.ahmad.jarvis.FLOAT_OPEN"
         private const val CHANNEL_ID = "jarvis_floating"
+        private const val PREFS_NAME = "jarvis_floating_position"
+        private const val KEY_ORB_X = "orb_x"
+        private const val KEY_ORB_Y = "orb_y"
         private const val NOTIFICATION_ID = 8201
     }
 }
