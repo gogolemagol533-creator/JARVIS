@@ -1,8 +1,18 @@
-# Phase 7 — Autonomous agent (in progress) — 2026-11-29\n- Added `AgentLoopEngine`: bounded multi-round decision loop, sequential tool calls, transcript feedback, cancellation checks, tool-error containment, and confirmation callback for consequential tools.\n- Added tests for tool feedback, denied confirmation, round-limit stopping, cancellation, and recoverable tool errors. CI #86/#87 currently running/queued; implementation is not yet CI-verified. Android chat integration remains pending.\n\n# Phase 7 — Autonomous agent foundation — 2026-11-29 (in progress)\n- Added `AgentLoopBudget` with hard limits for model rounds and tool calls (default 6 rounds / 10 calls). Limits are monotonic within each run and reject invalid zero/negative configuration.\n- Added unit tests for each cap, independent budgets, and invalid limits. Full multi-round orchestration, per-action confirmation gates, and cancellation handling remain to be integrated.\n\n# Changelog
+# Phase 7 — Autonomous agent (in progress) — 2026-11-29
+- Implemented and integrated bounded multi-round model/tool orchestration into the Android chat loop (6 model rounds, 10 tool calls max), with sequential tool feedback, cancellation checks, task lifecycle transitions, and error containment.
+- Added the platform-neutral AgentLoopEngine and budget foundation with unit coverage; sensitive-action confirmation exists in the generic engine callback but is not yet centrally enforced by the Android MainActivity tool dispatcher.
+- CI run #93 (46243157331) passed after stopping the agent loop when sensitive action confirmation is denied.
+
+# Phase 7 — Autonomous agent foundation — 2026-11-29 (in progress)
+- Added AgentLoopBudget hard limits and AgentLoopEngine multi-round orchestration, transcript feedback, cancellation, and exception containment.
+- Tests cover tool feedback, confirmation denial, round limits, cancellation, and tool-error recovery.
+- Android chat loop is integrated; a central sensitive-action confirmation policy is still pending.
+
+# Changelog
 
 All notable JARVIS changes are recorded here. Entries distinguish implementation from verification.
 
-## Phase 6 — Accessibility and Android interaction (in progress) — 2026-11-29
+## Phase 6 — Accessibility and Android interaction (complete; device review pending) — 2026-11-29
 - Added bounded accessibility tree inspection (350-node/12,000-character limits) with visible text/descriptions and node interaction flags.
 - Added semantic label-based click tool: unique exact/partial labels resolve; ambiguous results are rejected.
 - Prompt now prefers inspection and semantic clicking; coordinate gestures remain fallback.
