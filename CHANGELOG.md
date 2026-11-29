@@ -15,6 +15,13 @@ All notable JARVIS changes are recorded here. Entries distinguish implementation
 
 ## [Unreleased]
 
+## Phase 5 — Command center task-state integration — 2026-11-29
+- Connected the existing `AgentTaskStateMachine` to the live chat request lifecycle in `MainActivity`.
+- Added a visible task-progress strip showing current lifecycle stage and short activity detail.
+- Chat-only responses and tool-call flows display lifecycle states; failures/cancellation show terminal state.
+- Tool results are currently reviewed by the model follow-up only; independent screen/postcondition verification is not implemented yet.
+- Source commit `2e5cad09498132c87ed575dd28c55d84640a8b63`; CI run #62 pending.
+
 ## Phase 4 — Voice system (initial implementation) — 2026-11-29
 - Introduced an Activity-scoped `VoiceInteractionController` to own Android SpeechRecognizer and TextToSpeech lifecycle instead of the legacy speech-recognition Activity-result flow.
 - Added partial transcript status feedback, final transcript callbacks into the existing chat pipeline, and a retry policy that stops on missing microphone permission.
