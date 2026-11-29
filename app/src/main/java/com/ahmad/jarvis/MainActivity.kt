@@ -1177,6 +1177,12 @@ class MainActivity : Activity() {
         )
 
         add(
+            "list_apps",
+            "List installed launchable apps on the device so you can select the right app by its visible name.",
+            empty
+        )
+
+        add(
             "tap_by_label",
             "Click a uniquely identified visible UI element by its accessible text or description. If ambiguous, inspect and refine the label.",
             JSONObject()
@@ -1286,6 +1292,17 @@ class MainActivity : Activity() {
         name: String,
         args: JSONObject
     ): String {
+
+        if (name == "list_apps") {
+            val apps = packageManager.getInstalledApplications(0)
+                .mapNotNull { info ->
+                    if (packageManager.getLaunchIntentForPackage(info.packageName) == null) null
+                    else packageManager.getApplicationLabel(info).toString()
+                }
+                .distinct()
+                .sortedBy { it.lowercase(Locale.ROOT) }
+            return if (apps.isEmpty()) "No launchable apps found." else apps.take(120).joinToString("\n").take(7000)
+        }
 
         val svc = JarvisAccessibilityService.instance
             ?: return "Accessibility service is not enabled. User must enable it in settings."
