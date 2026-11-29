@@ -109,7 +109,7 @@ class FloatingAssistantService : Service() {
         panel.addView(launch, LinearLayout.LayoutParams(-1, dp(46)))
         val hide = textButton("HIDE FLOATING BUBBLE", Color.rgb(40, 54, 65)).apply {
             setTextColor(Color.rgb(220, 230, 235))
-            setOnClickListener { togglePanel(false); orbView?.visibility = View.GONE }
+            setOnClickListener { togglePanel(false); stopSelf() }
         }
         val hideParams = LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) }
         panel.addView(hide, hideParams)
