@@ -24,8 +24,8 @@ import kotlin.concurrent.thread
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var prefs: SharedPreferences
-    private lateinit var apiInput: EditText
-    private lateinit var keyInput: EditText
+    private var apiBaseUrl: String = DEFAULT_API_BASE_URL
+    private var apiKeyValue: String = ""
     private lateinit var modelSpinner: Spinner
     private lateinit var status: TextView
     private lateinit var transcript: TextView
@@ -45,133 +45,413 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         prefs = getSharedPreferences("jarvis", MODE_PRIVATE)
+        apiBaseUrl = prefs.getString("base", DEFAULT_API_BASE_URL) ?: DEFAULT_API_BASE_URL
+        apiKeyValue = prefs.getString("key", "") ?: ""
         tts = TextToSpeech(this, this)
 
+        applyWindowBranding()
         buildUi()
 
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                arrayOf(Manifest.permission.RECORD_AUDIO),
-                REQ_MIC
-            )
+        if (!prefs.getBoolean("onboarding_complete", false)) {
+            window.decorView.post { showOnboarding(0) }
         }
     }
 
     private fun buildUi() {
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(28, 36, 28, 24)
-            setBackgroundColor(Color.rgb(13, 17, 25))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setBackgroundColor(COLOR_BACKGROUND)
         }
 
-        fun label(t: String, size: Float = 16f): TextView {
-            return TextView(this).apply {
-                text = t
-                textSize = size
-                setTextColor(Color.WHITE)
-                setPadding(0, 8, 0, 8)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(28), dp(22), dp(30))
+        }
+        scroll.addView(content)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        brand.addView(makeText("JARVIS", 27f, COLOR_TEXT, true))
+        brand.addView(makeText("PERSONAL INTELLIGENCE SYSTEM", 10f, COLOR_MUTED, true))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val settingsButton = makeActionButton("SETUP", COLOR_SURFACE, COLOR_TEXT)
+        settingsButton.setOnClickListener { showApiConfigDialog() }
+        header.addView(settingsButton, LinearLayout.LayoutParams(dp(88), dp(42)))
+        content.addView(header)
+        addGap(content, 22)
+
+        status = makeText("SYSTEM READY  /  IDLE", 11f, COLOR_ACCENT, true).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = roundedBackground(COLOR_ACCENT_SOFT, 20)
+        }
+        content.addView(status, LinearLayout.LayoutParams(-2, -2))
+        addGap(content, 14)
+
+        content.addView(makeText("A clearer way to get things done.", 25f, COLOR_TEXT, true))
+        addGap(content, 5)
+        content.addView(
+            makeText(
+                "Talk naturally. JARVIS will help you think, navigate and act — with your permission.",
+                14f,
+                COLOR_MUTED,
+                false
+            )
+        )
+
+        addGap(content, 18)
+        val orbPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(10), dp(14), dp(16))
+            background = roundedBackground(COLOR_PANEL, 24, COLOR_BORDER)
+        }
+        val orb = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(178))
+        }
+
+        val outer = View(this).apply {
+            background = circleBackground(Color.rgb(18, 38, 48), COLOR_ACCENT_BORDER, dp(1))
+        }
+        orb.addView(outer, FrameLayout.LayoutParams(dp(154), dp(154), Gravity.CENTER))
+
+        val middle = View(this).apply {
+            background = circleBackground(Color.rgb(17, 26, 36), COLOR_BORDER, dp(1))
+        }
+        orb.addView(middle, FrameLayout.LayoutParams(dp(124), dp(124), Gravity.CENTER))
+
+        val core = View(this).apply {
+            background = circleBackground(Color.rgb(25, 48, 57), COLOR_ACCENT, dp(1))
+        }
+        orb.addView(core, FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER))
+
+        val monogram = makeText("J", 42f, COLOR_TEXT, true).apply {
+            gravity = Gravity.CENTER
+        }
+        orb.addView(monogram, FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER))
+        orbPanel.addView(orb)
+
+        orbPanel.addView(makeText("VOICE CONSOLE", 10f, COLOR_MUTED, true))
+        addGap(orbPanel, 5)
+        orbPanel.addView(makeText("Ready when you are.", 16f, COLOR_TEXT, true))
+        content.addView(orbPanel, LinearLayout.LayoutParams(-1, -2))
+
+        addGap(content, 14)
+        startBtn = makeActionButton("START LISTENING", COLOR_ACCENT, COLOR_BUTTON_TEXT).apply {
+            setOnClickListener {
+                savePrefs()
+                if (!listening) startListening() else stopListening()
             }
         }
+        content.addView(startBtn, LinearLayout.LayoutParams(-1, dp(54)))
 
-        root.addView(label("J A R V I S   /   MOBILE AGENT", 23f))
-        root.addView(label("API configuration"))
-
-        apiInput = EditText(this).apply {
-            setSingleLine()
-            hint = "API Base URL"
-            setText(prefs.getString("base", "https://api.gapgpt.ir/v1"))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+        addGap(content, 18)
+        val modelCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(13), dp(16), dp(12))
+            background = roundedBackground(COLOR_SURFACE, 18, COLOR_BORDER)
         }
-
-        root.addView(apiInput)
-
-        keyInput = EditText(this).apply {
-            setSingleLine()
-            hint = "API Key (stored locally on this phone)"
-            inputType =
-                android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-
-            setText(prefs.getString("key", ""))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+        modelCard.addView(makeText("ACTIVE AI MODEL", 10f, COLOR_MUTED, true))
+        addGap(modelCard, 6)
+        modelSpinner = Spinner(this).apply {
+            background = roundedBackground(COLOR_PANEL, 12, COLOR_BORDER)
+            setPadding(dp(10), 0, dp(8), 0)
+            adapter = createModelAdapter(listOf("Load models in Setup"))
         }
+        modelCard.addView(modelSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        addGap(modelCard, 4)
+        modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED))
+        content.addView(modelCard)
 
-        root.addView(keyInput)
-
-        val row = LinearLayout(this).apply {
+        addGap(content, 12)
+        val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
+        val apiButton = makeActionButton("API SETTINGS", COLOR_SURFACE, COLOR_TEXT).apply {
+            setOnClickListener { showApiConfigDialog() }
+        }
+        controls.addView(apiButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val accessButton = makeActionButton("ACCESSIBILITY", COLOR_SURFACE, COLOR_TEXT).apply {
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        val accessParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+            marginStart = dp(10)
+        }
+        controls.addView(accessButton, accessParams)
+        content.addView(controls)
 
-        val load = Button(this).apply {
-            text = "LOAD MODELS"
-            setOnClickListener {
-                savePrefs()
-                loadModels()
+        addGap(content, 18)
+        val activityCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            background = roundedBackground(COLOR_PANEL, 18, COLOR_BORDER)
+        }
+        val activityHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        activityHeader.addView(makeText("ACTIVITY LOG", 11f, COLOR_MUTED, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        activityHeader.addView(makeText("LIVE", 10f, COLOR_ACCENT, true))
+        activityCard.addView(activityHeader)
+        addGap(activityCard, 10)
+        transcript = makeText(
+            "Your conversation and verified actions will appear here.",
+            14f,
+            COLOR_TEXT,
+            false
+        ).apply {
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        activityCard.addView(transcript)
+        content.addView(activityCard)
+
+        addGap(content, 14)
+        content.addView(
+            makeText("JARVIS  •  CREATED BY AHMADFIROOZI", 10f, COLOR_MUTED, true).apply {
+                gravity = Gravity.CENTER
             }
+        )
+
+        setContentView(scroll)
+    }
+
+    private fun applyWindowBranding() {
+        window.statusBarColor = COLOR_BACKGROUND
+        window.navigationBarColor = COLOR_BACKGROUND
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = 0
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun addGap(parent: LinearLayout, heightDp: Int) {
+        parent.addView(View(this), LinearLayout.LayoutParams(1, dp(heightDp)))
+    }
+
+    private fun makeText(
+        value: String,
+        sizeSp: Float,
+        color: Int,
+        bold: Boolean
+    ): TextView = TextView(this).apply {
+        text = value
+        textSize = sizeSp
+        setTextColor(color)
+        typeface = if (bold) android.graphics.Typeface.create(
+            "sans-serif-medium",
+            android.graphics.Typeface.NORMAL
+        ) else android.graphics.Typeface.create(
+            "sans-serif",
+            android.graphics.Typeface.NORMAL
+        )
+        includeFontPadding = false
+    }
+
+    private fun makeActionButton(value: String, fill: Int, textColor: Int): Button =
+        Button(this).apply {
+            text = value
+            isAllCaps = false
+            textSize = 12f
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium",
+                android.graphics.Typeface.NORMAL
+            )
+            setTextColor(textColor)
+            background = roundedBackground(fill, 14, if (fill == COLOR_ACCENT) null else COLOR_BORDER)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            minHeight = dp(44)
+            minimumHeight = dp(44)
+            elevation = 0f
+            stateListAnimator = null
         }
 
-        row.addView(load, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val access = Button(this).apply {
-            text = "ACCESSIBILITY"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
+    private fun roundedBackground(
+        fill: Int,
+        radiusDp: Int,
+        stroke: Int? = null
+    ): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(radiusDp).toFloat()
+            if (stroke != null) setStroke(dp(1), stroke)
         }
 
-        row.addView(access, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(row)
+    private fun circleBackground(
+        fill: Int,
+        stroke: Int,
+        strokeWidth: Int
+    ): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(fill)
+            setStroke(strokeWidth, stroke)
+        }
 
-        modelSpinner = Spinner(this)
-        root.addView(modelSpinner)
+    private fun createModelAdapter(items: List<String>): ArrayAdapter<String> =
+        object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            init {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
 
-        startBtn = Button(this).apply {
-            text = "START LISTENING"
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (super.getView(position, convertView, parent) as TextView).apply {
+                    setTextColor(COLOR_TEXT)
+                    textSize = 14f
+                }
+            }
 
-            setOnClickListener {
-                savePrefs()
-
-                if (!listening) {
-                    startListening()
-                } else {
-                    stopListening()
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                return (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    setTextColor(COLOR_TEXT)
+                    setBackgroundColor(COLOR_SURFACE)
+                    textSize = 14f
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
                 }
             }
         }
 
-        root.addView(startBtn)
-
-        status = label("Status: Ready")
-        root.addView(status)
-
-        transcript = label("Conversation and actions appear here.")
-
-        val scroll = ScrollView(this).apply {
-            addView(transcript)
+    private fun showApiConfigDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(8), dp(22), 0)
         }
 
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        form.addView(makeText("API BASE URL", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val baseField = EditText(this).apply {
+            setSingleLine()
+            hint = DEFAULT_API_BASE_URL
+            setText(apiBaseUrl)
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_MUTED)
+            textSize = 14f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+        }
+        form.addView(baseField, LinearLayout.LayoutParams(-1, dp(48)))
 
-        setContentView(root)
+        addGap(form, 14)
+        form.addView(makeText("API KEY", 10f, COLOR_MUTED, true))
+        addGap(form, 6)
+        val keyField = EditText(this).apply {
+            setSingleLine()
+            hint = "Paste your API key"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setText(apiKeyValue)
+            setTextColor(COLOR_TEXT)
+            setHintTextColor(COLOR_MUTED)
+            textSize = 14f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = roundedBackground(COLOR_SURFACE, 12, COLOR_BORDER)
+        }
+        form.addView(keyField, LinearLayout.LayoutParams(-1, dp(48)))
+        addGap(form, 8)
+        form.addView(
+            makeText(
+                "Credentials are currently stored locally using the prototype storage. Encrypted storage is scheduled for the security phase.",
+                11f,
+                COLOR_MUTED,
+                false
+            )
+        )
+
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("API CONNECTION")
+            .setView(form)
+            .setPositiveButton("SAVE & LOAD MODELS", null)
+            .setNegativeButton("CANCEL", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val newBase = baseField.text.toString().trim().trimEnd('/')
+                val newKey = keyField.text.toString().trim()
+
+                if (newBase.isBlank()) {
+                    baseField.error = "Base URL is required"
+                    return@setOnClickListener
+                }
+                if (!newBase.startsWith("https://") && !newBase.startsWith("http://")) {
+                    baseField.error = "Enter a valid HTTP or HTTPS URL"
+                    return@setOnClickListener
+                }
+
+                apiBaseUrl = newBase
+                apiKeyValue = newKey
+                savePrefs()
+                dialog.dismiss()
+                loadModels()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showOnboarding(step: Int) {
+        val builder = android.app.AlertDialog.Builder(this)
+
+        when (step) {
+            0 -> {
+                builder.setTitle("MEET JARVIS")
+                    .setMessage(
+                        "Your personal Android AI assistant. Start with natural conversation, then enable device interaction only when you need it.\n\nCreated by Ahmadfiroozi."
+                    )
+                    .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(1) }
+                    .setNegativeButton("SKIP INTRO") { _, _ -> showOnboarding(2) }
+            }
+            1 -> {
+                builder.setTitle("CONNECT YOUR AI")
+                    .setMessage(
+                        "Add an OpenAI-compatible API endpoint and key to enable real AI conversations. You can also configure this later from Setup."
+                    )
+                    .setNeutralButton("API SETTINGS") { _, _ -> showApiConfigDialog() }
+                    .setPositiveButton("CONTINUE") { _, _ -> showOnboarding(2) }
+                    .setNegativeButton("LATER") { _, _ -> showOnboarding(2) }
+            }
+            else -> {
+                builder.setTitle("VOICE & DEVICE CONTROL")
+                    .setMessage(
+                        "Microphone access is needed for voice input. Accessibility is optional and must be enabled manually in Android Settings before JARVIS can inspect or interact with other apps. You can change these choices later."
+                    )
+                    .setNeutralButton("ACCESSIBILITY SETTINGS") { _, _ ->
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        completeOnboarding()
+                    }
+                    .setNegativeButton("MICROPHONE") { _, _ ->
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+                        }
+                        completeOnboarding()
+                    }
+                    .setPositiveButton("FINISH") { _, _ -> completeOnboarding() }
+            }
+        }
+        builder.setCancelable(true).show()
+    }
+
+    private fun completeOnboarding() {
+        prefs.edit().putBoolean("onboarding_complete", true).apply()
     }
 
     private fun savePrefs() {
         prefs.edit()
-            .putString("base", apiInput.text.toString().trim().trimEnd('/'))
-            .putString("key", keyInput.text.toString().trim())
+            .putString("base", apiBaseUrl)
+            .putString("key", apiKeyValue)
             .apply()
     }
 
-    private fun base(): String {
-        return apiInput.text.toString().trim().trimEnd('/')
-    }
+    private fun base(): String = apiBaseUrl.trim().trimEnd('/')
 
-    private fun key(): String {
-        return keyInput.text.toString().trim()
-    }
+    private fun key(): String = apiKeyValue.trim()
 
     private fun loadModels() {
 
@@ -222,13 +502,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
                     models = ids
 
-                    modelSpinner.adapter = ArrayAdapter(
-                        this,
-                        android.R.layout.simple_spinner_dropdown_item,
-                        models
-                    )
+                    modelSpinner.adapter = createModelAdapter(models)
 
-                    status.text = "Loaded ${models.size} model IDs"
+                    status.text = "CONNECTED  /  ${models.size} MODELS AVAILABLE"
                 }
 
             } catch (e: Exception) {
@@ -254,7 +530,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         listening = true
-        startBtn.text = "STOP"
+        startBtn.text = "STOP LISTENING"
+        startBtn.setBackground(roundedBackground(COLOR_SURFACE_ALT, 14, COLOR_ACCENT))
+        startBtn.setTextColor(COLOR_ACCENT)
+        status.text = "LISTENING  /  SPEECH RECOGNITION ACTIVE"
 
         listenOnce()
     }
@@ -262,7 +541,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun stopListening() {
         listening = false
         startBtn.text = "START LISTENING"
-        status.text = "Listening stopped"
+        startBtn.setBackground(roundedBackground(COLOR_ACCENT, 14))
+        startBtn.setTextColor(COLOR_BUTTON_TEXT)
+        status.text = "SYSTEM READY  /  IDLE"
     }
 
     private fun listenOnce() {
@@ -388,7 +669,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         processing = true
 
         runOnUiThread {
-            status.text = "Thinking…"
+            status.text = "PROCESSING  /  WAITING FOR AI RESPONSE"
         }
 
         history.put(
@@ -746,5 +1027,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.shutdown()
 
         super.onDestroy()
+    }
+
+    companion object {
+        private const val DEFAULT_API_BASE_URL = "https://api.gapgpt.ir/v1"
+        private val COLOR_BACKGROUND = Color.rgb(9, 13, 19)
+        private val COLOR_PANEL = Color.rgb(16, 23, 32)
+        private val COLOR_SURFACE = Color.rgb(22, 31, 42)
+        private val COLOR_SURFACE_ALT = Color.rgb(29, 42, 54)
+        private val COLOR_BORDER = Color.rgb(43, 58, 72)
+        private val COLOR_ACCENT = Color.rgb(91, 190, 199)
+        private val COLOR_ACCENT_SOFT = Color.rgb(20, 43, 51)
+        private val COLOR_ACCENT_BORDER = Color.rgb(52, 112, 124)
+        private val COLOR_TEXT = Color.rgb(235, 241, 245)
+        private val COLOR_MUTED = Color.rgb(145, 160, 174)
+        private val COLOR_BUTTON_TEXT = Color.rgb(7, 20, 25)
     }
 }
