@@ -8,5 +8,5 @@ object VoiceRecognitionPolicy {
     const val INSUFFICIENT_PERMISSION_ERROR = 9
 
     fun shouldRetry(errorCode: Int, retryAttempt: Int): Boolean =
-        errorCode != INSUFFICIENT_PERMISSION_ERROR && retryAttempt < MAX_RETRIES
+        errorCode != INSUFFICIENT_PERMISSION_ERROR && retryAttempt <= MAX_RETRIES
 }
