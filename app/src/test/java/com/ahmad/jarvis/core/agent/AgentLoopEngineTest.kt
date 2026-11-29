@@ -12,8 +12,8 @@ class AgentLoopEngineTest {
         }, executeTool={ "tool output" })
         assertTrue(result is AgentLoopResult.Completed)
         assertEquals("tool output",(result as AgentLoopResult.Completed).answer)
-        assertEquals(2,result.rounds)
-        assertEquals(1,result.toolCalls)
+        assertEquals(2,(result as AgentLoopResult.Completed).rounds)
+        assertEquals(1,(result as AgentLoopResult.Completed).toolCalls)
     }
     @Test fun consequentialToolRequiresApprovalAndDeniedActionIsNotExecuted() {
         var executed=false
@@ -28,8 +28,8 @@ class AgentLoopEngineTest {
         val engine=AgentLoopEngine(AgentLoopBudget(1,5))
         val result=engine.run(nextDecision={AgentRoundDecision.Tools(listOf(AgentToolCall("noop")))},executeTool={"ok"})
         assertTrue(result is AgentLoopResult.LimitReached)
-        assertEquals(1,result.rounds)
-        assertEquals(1,result.toolCalls)
+        assertEquals(1,(result as AgentLoopResult.LimitReached).rounds)
+        assertEquals(1,(result as AgentLoopResult.LimitReached).toolCalls)
     }
     @Test fun cancellationStopsBeforeNextModelRound() {
         var checks=0
