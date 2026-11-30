@@ -38,7 +38,8 @@ android {
 dependencies {
     implementation 'androidx.security:security-crypto:1.1.0'
     // Sherpa-ONNX offline neural TTS runtime and Piper phonemizer.
-    implementation 'com.github.k2-fsa:sherpa-onnx:v2.0.3'
+    // CI downloads the official release AAR into app/libs before Gradle runs.
+    implementation files('libs/sherpa-onnx-2.0.3.aar')
     implementation 'com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
