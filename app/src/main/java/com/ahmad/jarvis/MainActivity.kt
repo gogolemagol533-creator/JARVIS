@@ -1241,6 +1241,11 @@ class MainActivity : Activity() {
                     val calls = msg.optJSONArray("tool_calls")
                     if (calls == null || calls.length() == 0) {
                         val content = msg.optString("content", "")
+                        if (content.isBlank()) {
+                            throw com.ahmad.jarvis.core.ai.ApiProtocolException(
+                                "The AI provider returned an empty assistant message (no text or tool calls)."
+                            )
+                        }
                         recordHistory(JSONObject().put("role", "assistant").put("content", content))
                         finalAnswer = content
                         if (taskStateMachine.state == AgentTaskState.PLANNING) {
@@ -1300,10 +1305,16 @@ class MainActivity : Activity() {
                     if (!taskStateMachine.state.isTerminal) moveTaskTo(AgentTaskState.COMPLETED, "Agent task finished")
                 }
             } catch (e: Exception) {
-                if (requestCancelled) safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
-                else safelyEndTask(AgentTaskState.FAILED, "Task failed")
-                append(if (requestCancelled) "Request cancelled." else "JARVIS: عملیات به دلیل خطای داخلی متوقف شد. جزئیات فنی در گفتگو نمایش داده نمی‌شود.")
-                speak("مشکلی در ارتباط با سرویس پیش آمد")
+                if (requestCancelled) {
+                    safelyEndTask(AgentTaskState.CANCELLED, "Task cancelled")
+                    append("JARVIS: درخواست لغو شد.")
+                } else {
+                    safelyEndTask(AgentTaskState.FAILED, "Task failed")
+                    val diagnostic = com.ahmad.jarvis.core.ai.AiErrorClassifier.classify(e, key())
+                    recordHistory(JSONObject().put("role", "assistant").put("content", diagnostic))
+                    append(diagnostic)
+                    speak("درخواست هوش مصنوعی ناموفق بود. جزئیات خطا در گفتگو ثبت شد.")
+                }
             } finally {
                 processing = false
                 runOnUiThread {
