@@ -144,7 +144,7 @@ class MainActivity : Activity() {
         settingsButton.setOnClickListener { showSettingsHub() }
         header.addView(settingsButton, LinearLayout.LayoutParams(dp(88), dp(42)))
         content.addView(header)
-        addGap(content, 22)
+        addGap(content, 7)
 
         status = makeText("SYSTEM READY  /  IDLE", 11f, COLOR_ACCENT, true).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -157,7 +157,7 @@ class MainActivity : Activity() {
             background = roundedBackground(COLOR_SURFACE, 14, COLOR_BORDER)
         }
         content.addView(taskProgress, LinearLayout.LayoutParams(-1, -2))
-        addGap(content, 14)
+        addGap(content, 7)
 
         content.addView(makeText("Your personal assistant.", 25f, COLOR_TEXT, true))
         addGap(content, 5)
@@ -170,11 +170,11 @@ class MainActivity : Activity() {
             )
         )
 
-        addGap(content, 18)
+        addGap(content, 6)
         val orbPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(14), dp(10), dp(14), dp(16))
+            setPadding(dp(12), dp(8), dp(12), dp(10))
             background = roundedBackground(COLOR_PANEL, 24, COLOR_BORDER)
         }
         val orb = FrameLayout(this).apply {
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
         val monogram = makeText("J", 42f, COLOR_TEXT, true).apply {
             gravity = Gravity.CENTER
         }
-        orb.addView(monogram, FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER))
+        orb.addView(monogram, FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER))
         orbPanel.addView(orb)
 
         orbPanel.addView(makeText("VOICE CONSOLE", 10f, COLOR_MUTED, true))
@@ -207,14 +207,14 @@ class MainActivity : Activity() {
         orbPanel.addView(makeText("Ready when you are.", 16f, COLOR_TEXT, true))
         content.addView(orbPanel, LinearLayout.LayoutParams(-1, -2))
 
-        addGap(content, 14)
+        addGap(content, 7)
         startBtn = makeActionButton("START LISTENING", COLOR_ACCENT, COLOR_BUTTON_TEXT).apply {
             setOnClickListener {
                 savePrefs()
                 if (!listening) startListening() else stopListening()
             }
         }
-        content.addView(startBtn, LinearLayout.LayoutParams(-1, dp(54)))
+        content.addView(startBtn, LinearLayout.LayoutParams(-1, dp(50)))
         cancelRequestButton = makeActionButton("CANCEL AI REQUEST", COLOR_SURFACE, COLOR_TEXT).apply {
             visibility = View.GONE
             setOnClickListener {
@@ -223,13 +223,13 @@ class MainActivity : Activity() {
                 status.text = "REQUEST CANCELLED"
             }
         }
-        addGap(content, 8)
-        content.addView(cancelRequestButton, LinearLayout.LayoutParams(-1, dp(44)))
+        addGap(content, 6)
+        content.addView(cancelRequestButton, LinearLayout.LayoutParams(-1, dp(40)))
 
-        addGap(content, 18)
+        addGap(content, 6)
         val modelCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(13), dp(16), dp(12))
+            setPadding(dp(12), dp(10), dp(12), dp(9))
             background = roundedBackground(COLOR_SURFACE, 18, COLOR_BORDER)
         }
         modelCard.addView(makeText("ACTIVE AI MODEL", 10f, COLOR_MUTED, true))
@@ -239,35 +239,35 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, dp(8), 0)
             adapter = createModelAdapter(listOf("Load models in Setup"))
         }
-        modelCard.addView(modelSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        modelCard.addView(modelSpinner, LinearLayout.LayoutParams(-1, dp(40)))
         addGap(modelCard, 4)
         modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED, false))
         content.addView(modelCard)
 
-        addGap(content, 12)
+        addGap(content, 6)
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
         val apiButton = makeActionButton("API SETTINGS", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showApiConfigDialog() }
         }
-        controls.addView(apiButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(apiButton, LinearLayout.LayoutParams(0, dp(40), 1f))
         val accessButton = makeActionButton("ACCESSIBILITY", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
-        val accessParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+        val accessParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
             marginStart = dp(10)
         }
         controls.addView(accessButton, accessParams)
         content.addView(controls)
 
-        addGap(content, 10)
+        addGap(content, 7)
         val appLauncherButton = makeActionButton("OPEN APP LAUNCHER", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showAppLauncherDialog() }
         }
-        content.addView(appLauncherButton, LinearLayout.LayoutParams(-1, dp(46)))
+        content.addView(appLauncherButton, LinearLayout.LayoutParams(-1, dp(42)))
 
-        addGap(content, 10)
+        addGap(content, 7)
         val personalizeButton = makeActionButton(
             "VOICE & RESPONSE PREFERENCES",
             COLOR_SURFACE,
@@ -275,15 +275,15 @@ class MainActivity : Activity() {
         ).apply {
             setOnClickListener { showPreferencesDialog() }
         }
-        content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(46)))
+        content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(42)))
 
-        addGap(content, 8)
+        addGap(content, 6)
         val memoryButton = makeActionButton("MEMORY & PERSONALIZATION", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showMemoryDialog() }
         }
-        content.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(46)))
+        content.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(42)))
 
-        addGap(content, 8)
+        addGap(content, 6)
         val floatingButton = makeActionButton(
             "ENABLE FLOATING ASSISTANT",
             COLOR_ACCENT,
@@ -291,12 +291,12 @@ class MainActivity : Activity() {
         ).apply {
             setOnClickListener { enableFloatingAssistant() }
         }
-        content.addView(floatingButton, LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(floatingButton, LinearLayout.LayoutParams(-1, dp(40)))
 
-        addGap(content, 18)
+        addGap(content, 6)
         val activityCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(16))
+            setPadding(dp(12), dp(10), dp(12), dp(12))
             background = roundedBackground(COLOR_PANEL, 18, COLOR_BORDER)
         }
         val activityHeader = LinearLayout(this).apply {
@@ -325,13 +325,13 @@ class MainActivity : Activity() {
         activityCard.addView(streamingPreview)
         content.addView(activityCard)
 
-        addGap(content, 8)
+        addGap(content, 6)
         val historyButton = makeActionButton("CONVERSATION HISTORY", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showConversationHistoryDialog() }
         }
-        content.addView(historyButton, LinearLayout.LayoutParams(-1, dp(46)))
+        content.addView(historyButton, LinearLayout.LayoutParams(-1, dp(42)))
 
-        addGap(content, 14)
+        addGap(content, 7)
         content.addView(
             makeText("JARVIS  •  CREATED BY AHMADFIROOZI", 10f, COLOR_MUTED, true).apply {
                 gravity = Gravity.CENTER
