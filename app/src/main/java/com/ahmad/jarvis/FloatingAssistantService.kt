@@ -23,7 +23,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.ahmad.jarvis.core.overlay.FloatingOrbPosition
 
-/** Minimal, user-started floating launcher. It never listens to the microphone in the background. */
+/** User-started floating launcher and microphone foreground-service host. */
 class FloatingAssistantService : Service() {
     private lateinit var windowManager: WindowManager
     private var orbView: FrameLayout? = null
@@ -35,15 +35,31 @@ class FloatingAssistantService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification())
+        startForeground(NOTIFICATION_ID, buildNotification(false))
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        if (Settings.canDrawOverlays(this)) attachOverlay() else stopSelf()
+        if (Settings.canDrawOverlays(this)) attachOverlay()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { removeOverlay(); stopSelf(); return START_NOT_STICKY }
             ACTION_OPEN -> { openMainActivity(); return START_NOT_STICKY }
+            ACTION_VOICE_ACTIVE -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, buildNotification(true), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                } else {
+                    startForeground(NOTIFICATION_ID, buildNotification(true))
+                }
+                return START_STICKY
+            }
+            ACTION_VOICE_STOP -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(NOTIFICATION_ID, buildNotification(false), 0)
+                } else {
+                    startForeground(NOTIFICATION_ID, buildNotification(false))
+                }
+                return START_STICKY
+            }
         }
         return START_STICKY
     }
@@ -240,12 +256,12 @@ class FloatingAssistantService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification {
+    private fun buildNotification(microphoneActive: Boolean): Notification {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stopIntent = PendingIntent.getService(this, 1, Intent(this, FloatingAssistantService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this)
-        return builder.setContentTitle("JARVIS floating assistant")
-            .setContentText("Floating shortcut is active. Microphone is not running.")
+        return builder.setContentTitle("JARVIS assistant")
+            .setContentText(if (microphoneActive) "Voice listening is active. Tap Stop to end." else "Floating shortcut is active. Voice listening is off.")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(openIntent)
             .setOngoing(true)
