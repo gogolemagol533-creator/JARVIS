@@ -118,7 +118,7 @@ class MainActivity : Activity() {
 
         applyWindowBranding()
         buildUi()
-        val voiceStopFilter = android.content.IntentFilter(FloatingAssistantService.ACTION_STOP_VOICE_REQUEST)
+        val voiceStopFilter = android.content.IntentFilter(VoiceForegroundService.ACTION_STOP_VOICE_REQUEST)
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             registerReceiver(voiceStopReceiver, voiceStopFilter, android.content.Context.RECEIVER_NOT_EXPORTED)
         } else {
