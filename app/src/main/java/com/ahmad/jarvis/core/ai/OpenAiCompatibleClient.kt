@@ -58,7 +58,7 @@ class OpenAiCompatibleClient {
             val code = conn.responseCode
             if (code !in 200..299) {
                 val errorBody = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                throw ApiHttpException(code, userFacingMessage(code, errorBody))
+                throw ApiHttpException(code, userFacingMessage(code, errorBody, config, "POST", "/chat/completions", streaming = true))
             }
             val content = StringBuilder()
             val toolCalls = sortedMapOf<Int, JSONObject>()
@@ -130,7 +130,7 @@ class OpenAiCompatibleClient {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw ApiHttpException(code, userFacingMessage(code, responseText))
+            if (code !in 200..299) throw ApiHttpException(code, userFacingMessage(code, responseText, config, method, path, streaming = body?.optBoolean("stream") == true))
             return try { JSONObject(responseText) } catch (_: Exception) {
                 throw ApiProtocolException("The server returned an invalid JSON response.")
             }
@@ -170,19 +170,50 @@ class OpenAiCompatibleClient {
         return conn
     }
 
-    private fun userFacingMessage(code: Int, rawBody: String): String {
-        val providerMessage = try { JSONObject(rawBody).optJSONObject("error")?.optString("message").orEmpty() } catch (_: Exception) { "" }
-        val safeProviderMessage = providerMessage
-            .replace(Regex("(?i)(bearer\\s+)[^\\s]+"), "$1[redacted]")
-            .replace(Regex("(?i)(api[_-]?key\\s*[=:]\\s*)[^\\s,;]+"), "$1[redacted]")
-            .take(240)
-        return when (code) {
-            401, 403 -> "Authentication failed. Check the API key and account permissions."
-            404 -> "Endpoint or model not found. Verify the API base URL and selected model."
-            408, 504 -> "The API timed out. Try again or increase the timeout."
-            429 -> "Rate limit or quota reached. Wait or check your provider usage."
-            in 500..599 -> "The API provider is temporarily unavailable (HTTP $code)."
-            else -> if (safeProviderMessage.isNotBlank()) "API request failed (HTTP $code): $safeProviderMessage" else "API request failed (HTTP $code)."
+    private fun userFacingMessage(
+        code: Int,
+        rawBody: String,
+        config: ApiConfiguration,
+        method: String,
+        path: String,
+        streaming: Boolean
+    ): String {
+        val parsed = try { JSONObject(rawBody) } catch (_: Exception) { null }
+        val errorObject = parsed?.optJSONObject("error")
+        val providerMessage = errorObject?.optString("message").orEmpty()
+        val providerCode = errorObject?.optString("code").orEmpty()
+        val providerType = errorObject?.optString("type").orEmpty()
+        val safeRaw = rawBody
+            .replace(config.apiKey, "[API KEY REDACTED]")
+            .replace(Regex("(?i)(bearer\\s+)[^\\s]+"), "$1[REDACTED]")
+            .replace(Regex("(?i)(api[_-]?key\\s*[=:]\\s*)[^\\s,;]+"), "$1[REDACTED]")
+            .replace(Regex("(?i)(sk-[a-z0-9_-]{8,})"), "[TOKEN REDACTED]")
+            .replace(Regex("https?://[^\\s\\\"]+"), "[URL REDACTED]")
+            .take(500)
+        val safeMessage = providerMessage
+            .replace(config.apiKey, "[API KEY REDACTED]")
+            .replace(Regex("(?i)(bearer\\s+)[^\\s]+"), "$1[REDACTED]")
+            .replace(Regex("(?i)(api[_-]?key\\s*[=:]\\s*)[^\\s,;]+"), "$1[REDACTED]")
+            .take(300)
+        val category = when (code) {
+            400 -> "INVALID REQUEST"
+            401, 403 -> "AUTHENTICATION / PERMISSION"
+            404 -> "ENDPOINT / MODEL NOT FOUND"
+            408, 504 -> "TIMEOUT"
+            429 -> "RATE LIMIT / QUOTA"
+            in 500..599 -> "PROVIDER SERVER"
+            else -> "HTTP ERROR"
+        }
+        val model = JSONObject(config.toString()).optString("model", "")
+        return buildString {
+            append("HTTP $code • $category")
+            append("\\nLocation: $method $path")
+            append("\\nBase host: ").append(try { URL(config.baseUrl).host } catch (_: Exception) { "[invalid host]" })
+            append("\\nStreaming: ").append(streaming)
+            if (providerCode.isNotBlank()) append("\\nProvider code: ").append(providerCode.take(100))
+            if (providerType.isNotBlank()) append("\\nProvider type: ").append(providerType.take(100))
+            if (safeMessage.isNotBlank()) append("\\nProvider message: ").append(safeMessage)
+            if (safeRaw.isNotBlank() && safeMessage.isBlank()) append("\\nResponse body: ").append(safeRaw)
         }
     }
 }
