@@ -110,7 +110,10 @@ class MainActivity : Activity() {
                     transcript.postDelayed({ if (listening && !processing) voiceController.resume() }, 350)
                 }
             }
-            override fun onSpeechEngineUnavailable(message: String) { if (::status.isInitialized) status.text = message }
+            override fun onSpeechEngineUnavailable(message: String) {
+                if (::status.isInitialized) status.text = message
+                if (::transcript.isInitialized) append("VOICE: $message")
+            }
         }).also { it.setLanguage(voiceLanguageTag) }
 
         applyWindowBranding()
