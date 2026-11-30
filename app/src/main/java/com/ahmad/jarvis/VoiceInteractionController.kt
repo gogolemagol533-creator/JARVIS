@@ -109,10 +109,29 @@ class VoiceInteractionController(
     }
 
     private fun applyTtsLanguage() {
-        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
+        val engine = textToSpeech ?: return
+        val locale = Locale.forLanguageTag(languageTag)
+        val result = engine.setLanguage(locale)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-            callbacks.onSpeechEngineUnavailable("Speech output for $languageTag is not supported by the installed voice engine")
+            callbacks.onSpeechEngineUnavailable("صدای زبان $languageTag روی موتور گفتار گوشی نصب یا پشتیبانی نمی‌شود.")
+            return
         }
+
+        if (languageTag.equals("fa-IR", ignoreCase = true)) {
+            val persianVoices = engine.voices.orEmpty()
+                .filter { it.locale.language.equals("fa", ignoreCase = true) }
+                .sortedWith(compareBy<android.speech.tts.Voice> {
+                    if (it.locale.country.equals("IR", ignoreCase = true)) 0 else 1
+                }.thenBy { if (it.isNetworkConnectionRequired) 1 else 0 })
+            val preferredVoice = persianVoices.firstOrNull()
+            if (preferredVoice != null) {
+                engine.voice = preferredVoice
+            } else {
+                callbacks.onSpeechEngineUnavailable("هیچ صدای فارسی در موتور گفتار گوشی پیدا نشد؛ از تنظیمات Text-to-Speech صدای فارسی نصب کن.")
+            }
+        }
+        engine.setSpeechRate(0.96f)
+        engine.setPitch(1.0f)
     }
 
     private val restartRunnable = Runnable { beginRecognition() }
