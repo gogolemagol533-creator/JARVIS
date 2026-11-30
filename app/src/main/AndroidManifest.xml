@@ -25,6 +25,10 @@
 
         <service
             android:name=".FloatingAssistantService"
+            android:exported="false" />
+
+        <service
+            android:name=".VoiceForegroundService"
             android:foregroundServiceType="microphone"
             android:exported="false" />
 
