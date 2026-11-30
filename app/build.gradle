@@ -26,6 +26,13 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+
+    // Debug builds install side-by-side with the stable app to protect local user data.
+    buildTypes {
+        debug {
+            applicationIdSuffix '.beta'
+        }
+    }
 }
 
 dependencies {
