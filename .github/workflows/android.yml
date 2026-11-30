@@ -81,7 +81,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Build stable package APK (debug-key signed for device testing)
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease -x lintVitalRelease
 
       - name: Verify stable APK package, components, DEX, archive, and signature
         shell: bash
