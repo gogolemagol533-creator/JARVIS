@@ -22,9 +22,8 @@ jobs:
           mkdir -p model-download extracted
           URL="https://github.com/gogolemagol533-creator/JARVIS/releases/download/voicemodel1/vits-piper-fa_IR-gyro-medium.tar.bz2"
           curl -fL --retry 5 --retry-all-errors --connect-timeout 30 "$URL" -o model-download/model.tar.bz2
-          HASH="$(sha256sum model-download/model.tar.bz2 | awk '{print $1}')"
-          echo "$HASH  model-download/model.tar.bz2" | tee model-download/model.sha256
-          test "${#HASH}" -eq 64
+          echo "75dc485f0c0528b1b07800464e5c72f4229339919525b3f634aa89690988d30e  model-download/model.tar.bz2" | sha256sum --check
+          sha256sum model-download/model.tar.bz2 | tee model-download/model.sha256
           ls -lh model-download/model.tar.bz2
 
       - name: Extract model and inspect files
