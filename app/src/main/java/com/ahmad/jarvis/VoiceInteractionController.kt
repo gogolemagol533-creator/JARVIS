@@ -86,6 +86,9 @@ class VoiceInteractionController(
         }
         if (!speechLanguageReady) return false
         val result = textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-" + System.nanoTime())
+        if (result != TextToSpeech.SUCCESS) {
+            callbacks.onSpeechEngineUnavailable("پخش صدای پاسخ ناموفق شد؛ موتور گفتار فارسی گوشی را بررسی کن.")
+        }
         return result == TextToSpeech.SUCCESS
     }
 
@@ -111,7 +114,10 @@ class VoiceInteractionController(
             textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String) {}
                 override fun onDone(utteranceId: String) { callbacks.onSpeechFinished() }
-                override fun onError(utteranceId: String) { callbacks.onSpeechFinished() }
+                override fun onError(utteranceId: String) {
+                    callbacks.onSpeechEngineUnavailable("پخش صوتی پاسخ با خطا مواجه شد.")
+                    callbacks.onSpeechFinished()
+                }
             })
             applyTtsLanguage()
             val queued = pendingSpeech
