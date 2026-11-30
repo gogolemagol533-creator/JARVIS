@@ -58,7 +58,7 @@ class OpenAiCompatibleClient {
             val code = conn.responseCode
             if (code !in 200..299) {
                 val errorBody = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                throw ApiHttpException(code, userFacingMessage(code, errorBody, config, "POST", "/chat/completions", streaming = true))
+                throw ApiHttpException(code, userFacingMessage(code, errorBody, config, "POST", "/chat/completions", streamBody.optString("model"), streaming = true))
             }
             val content = StringBuilder()
             val toolCalls = sortedMapOf<Int, JSONObject>()
@@ -130,7 +130,7 @@ class OpenAiCompatibleClient {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw ApiHttpException(code, userFacingMessage(code, responseText, config, method, path, streaming = body?.optBoolean("stream") == true))
+            if (code !in 200..299) throw ApiHttpException(code, userFacingMessage(code, responseText, config, method, path, body?.optString("model").orEmpty(), streaming = body?.optBoolean("stream") == true))
             return try { JSONObject(responseText) } catch (_: Exception) {
                 throw ApiProtocolException("The server returned an invalid JSON response.")
             }
@@ -176,6 +176,7 @@ class OpenAiCompatibleClient {
         config: ApiConfiguration,
         method: String,
         path: String,
+        model: String,
         streaming: Boolean
     ): String {
         val parsed = try { JSONObject(rawBody) } catch (_: Exception) { null }
@@ -208,6 +209,7 @@ class OpenAiCompatibleClient {
             append("HTTP $code • $category")
             append("\\nLocation: $method $path")
             append("\\nBase host: ").append(try { URL(config.baseUrl).host } catch (_: Exception) { "[invalid host]" })
+            append("\\nModel: ").append(model.ifBlank { "[not specified]" }.take(100))
             append("\\nStreaming: ").append(streaming)
             if (providerCode.isNotBlank()) append("\\nProvider code: ").append(providerCode.take(100))
             if (providerType.isNotBlank()) append("\\nProvider type: ").append(providerType.take(100))
