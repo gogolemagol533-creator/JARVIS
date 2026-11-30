@@ -29,6 +29,7 @@ class FloatingAssistantService : Service() {
     private var orbView: FrameLayout? = null
     private var panelView: LinearLayout? = null
     private var expanded = false
+    private var microphoneActive = false
     private lateinit var orbParams: WindowManager.LayoutParams
     private lateinit var panelParams: WindowManager.LayoutParams
 
@@ -45,6 +46,7 @@ class FloatingAssistantService : Service() {
             ACTION_STOP -> { removeOverlay(); stopSelf(); return START_NOT_STICKY }
             ACTION_OPEN -> { openMainActivity(); return START_NOT_STICKY }
             ACTION_VOICE_ACTIVE -> {
+                microphoneActive = true
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(NOTIFICATION_ID, buildNotification(true), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
                 } else {
@@ -53,6 +55,7 @@ class FloatingAssistantService : Service() {
                 return START_STICKY
             }
             ACTION_VOICE_STOP -> {
+                microphoneActive = false
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(NOTIFICATION_ID, buildNotification(false), 0)
                 } else {
@@ -258,14 +261,14 @@ class FloatingAssistantService : Service() {
 
     private fun buildNotification(microphoneActive: Boolean): Notification {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val stopIntent = PendingIntent.getService(this, 1, Intent(this, FloatingAssistantService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val stopIntent = PendingIntent.getBroadcast(this, 2, Intent(ACTION_STOP_VOICE_REQUEST).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this)
         return builder.setContentTitle("JARVIS assistant")
             .setContentText(if (microphoneActive) "Voice listening is active. Tap Stop to end." else "Floating shortcut is active. Voice listening is off.")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(openIntent)
             .setOngoing(true)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", stopIntent)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop voice", stopIntent)
             .build()
     }
 
@@ -280,6 +283,7 @@ class FloatingAssistantService : Service() {
     companion object {
         const val ACTION_STOP = "com.ahmad.jarvis.FLOAT_STOP"
         const val ACTION_OPEN = "com.ahmad.jarvis.FLOAT_OPEN"
+        const val ACTION_STOP_VOICE_REQUEST = "com.ahmad.jarvis.VOICE_STOP_REQUEST"
         private const val CHANNEL_ID = "jarvis_floating"
         private const val PREFS_NAME = "jarvis_floating_position"
         private const val KEY_ORB_X = "orb_x"
