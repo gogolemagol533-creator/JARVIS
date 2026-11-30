@@ -80,7 +80,7 @@ class LocalPersianTtsEngine(
             if (closed.get()) return@execute
             try {
                 val engine = tts ?: throw IllegalStateException("Persian voice engine is not initialized")
-                val phonemized = piperPhonemizeText(text, "fa")
+                val phonemized = piperPhonemizeText(text, engine.lang().ifEmpty { "fa" })
                     ?: throw IllegalStateException("Persian phonemizer returned no result")
                 val phonemeCodepoints = try {
                     Array(phonemized.numSentences) { index -> phonemized.getPhonemes(index) }
