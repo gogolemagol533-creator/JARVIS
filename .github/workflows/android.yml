@@ -56,6 +56,7 @@ jobs:
           test -s "$MODEL_DIR/fa_IR-gyro-medium.onnx"
           test -s "$MODEL_DIR/tokens.txt"
           test -s "$MODEL_DIR/fa_IR-gyro-medium.onnx.json"
+          test -d "$MODEL_DIR/espeak-ng-data"
           cp -a "$MODEL_DIR/." app/src/main/assets/jarvis-tts/
           echo "Bundled Persian model files:"
           du -sh app/src/main/assets/jarvis-tts
