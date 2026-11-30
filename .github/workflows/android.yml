@@ -42,6 +42,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Download and bundle Persian offline TTS model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p model-download extracted app/src/main/assets/jarvis-tts
+          URL="https://github.com/gogolemagol533-creator/JARVIS/releases/download/voicemodel1/vits-piper-fa_IR-gyro-medium.tar.bz2"
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 "$URL" -o model-download/model.tar.bz2
+          sha256sum model-download/model.tar.bz2 | tee model-download/model.sha256
+          bzip2 -t model-download/model.tar.bz2
+          tar -xjf model-download/model.tar.bz2 -C extracted
+          MODEL_DIR="extracted/vits-piper-fa_IR-gyro-medium"
+          test -s "$MODEL_DIR/fa_IR-gyro-medium.onnx"
+          test -s "$MODEL_DIR/tokens.txt"
+          test -s "$MODEL_DIR/fa_IR-gyro-medium.onnx.json"
+          cp -a "$MODEL_DIR/." app/src/main/assets/jarvis-tts/
+          echo "Bundled Persian model files:"
+          du -sh app/src/main/assets/jarvis-tts
+          ls -lh app/src/main/assets/jarvis-tts/fa_IR-gyro-medium.onnx
+
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
