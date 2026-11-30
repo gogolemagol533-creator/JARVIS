@@ -51,6 +51,8 @@ class VoiceInteractionController(
         if (destroyed) return
         listening = true
         paused = false
+        retryAttempt = 0
+        handler.removeCallbacks(restartRunnable)
         beginRecognition()
     }
 
