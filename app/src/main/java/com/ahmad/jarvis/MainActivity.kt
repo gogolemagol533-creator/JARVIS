@@ -17,7 +17,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.ahmad.jarvis.core.agent.AgentTaskState
 import com.ahmad.jarvis.core.agent.AgentTaskStateMachine
-import com.ahmad.jarvis.core.agent.AgentToolSafetyPolicy
 import com.ahmad.jarvis.core.agent.AgentToolInputValidator
 import com.ahmad.jarvis.core.ai.ApiConfiguration
 import com.ahmad.jarvis.core.ai.ApiConfigurationValidator
@@ -25,8 +24,6 @@ import com.ahmad.jarvis.core.ai.OpenAiCompatibleClient
 import com.ahmad.jarvis.core.ai.SecureApiKeyStore
 import java.util.Locale
 import kotlin.concurrent.thread
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
 
@@ -1518,29 +1515,6 @@ class MainActivity : Activity() {
 
         return defs
     }
-
-    private fun requestToolConfirmation(toolName: String, args: JSONObject): Boolean {
-        if (!activityInForeground || isFinishing || isDestroyed) return false
-        val latch = CountDownLatch(1)
-        var approved = false
-        val details = args.toString()
-        runOnUiThread {
-            if (!activityInForeground || isFinishing || isDestroyed) {
-                latch.countDown()
-                return@runOnUiThread
-            }
-            AlertDialog.Builder(this)
-                .setTitle("اجازه اجرای عملیات")
-                .setMessage("جارویس درخواست اجرای عملیات زیر را دارد:\n\n$toolName\n$details\n\nتأیید می‌کنی؟")
-                .setPositiveButton("اجازه") { _, _ -> approved = true; latch.countDown() }
-                .setNegativeButton("رد") { _, _ -> latch.countDown() }
-                .setOnCancelListener { latch.countDown() }
-                .show()
-        }
-        return try { latch.await(90, TimeUnit.SECONDS) && approved }
-        catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
-    }
-
 
     private fun execute(
         name: String,
