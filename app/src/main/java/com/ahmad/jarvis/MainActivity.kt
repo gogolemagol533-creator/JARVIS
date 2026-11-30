@@ -1350,7 +1350,6 @@ class MainActivity : Activity() {
                 val name = try { JSONObject(toolArgs).optString("name").ifBlank { "برنامه" } } catch (_: Exception) { "برنامه" }
                 "در حال باز کردن $name هستم، صبر کن."
             }
-            "screen_read" -> "دارم صفحه را بررسی می‌کنم."
             "tap_by_label" -> "در حال انتخاب گزینه موردنظر هستم."
             "type_text" -> "در حال وارد کردن متن هستم."
             "swipe" -> "در حال انجام حرکت روی صفحه هستم."
@@ -1359,10 +1358,9 @@ class MainActivity : Activity() {
             "home" -> "در حال رفتن به صفحه اصلی هستم."
             "battery_status" -> "در حال بررسی وضعیت باتری هستم."
             "current_time" -> "در حال بررسی ساعت گوشی هستم."
-            "list_apps" -> "در حال بررسی برنامه‌های نصب‌شده هستم."
-            else -> "در حال انجام مرحله بعدی هستم."
+            else -> null
         }
-        speak(phrase)
+        if (phrase != null) speak(phrase)
     }
 
     private fun beginTask() {
