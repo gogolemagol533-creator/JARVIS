@@ -159,7 +159,7 @@ class MainActivity : Activity() {
         brand.addView(makeText("PERSONAL INTELLIGENCE SYSTEM", 10f, COLOR_MUTED, true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val settingsButton = makeActionButton("SETUP", COLOR_SURFACE, COLOR_TEXT)
+        val settingsButton = makeActionButton("تنظیمات", COLOR_SURFACE, COLOR_TEXT)
         settingsButton.setOnClickListener { showSettingsHub() }
         header.addView(settingsButton, LinearLayout.LayoutParams(dp(88), dp(42)))
         content.addView(header)
@@ -241,14 +241,14 @@ class MainActivity : Activity() {
         content.addView(orbPanel, LinearLayout.LayoutParams(-1, -2))
 
         addGap(content, 7)
-        startBtn = makeActionButton("START LISTENING", COLOR_ACCENT, COLOR_BUTTON_TEXT).apply {
+        startBtn = makeActionButton("شروع شنیدن", COLOR_ACCENT, COLOR_BUTTON_TEXT).apply {
             setOnClickListener {
                 savePrefs()
                 if (!listening) startListening() else stopListening()
             }
         }
         content.addView(startBtn, LinearLayout.LayoutParams(-1, dp(50)))
-        cancelRequestButton = makeActionButton("CANCEL AI REQUEST", COLOR_SURFACE, COLOR_TEXT).apply {
+        cancelRequestButton = makeActionButton("لغو درخواست هوش مصنوعی", COLOR_SURFACE, COLOR_TEXT).apply {
             visibility = View.GONE
             setOnClickListener {
                 requestCancelled = true
@@ -878,7 +878,7 @@ class MainActivity : Activity() {
         root.addView(controls)
 
         val dialog = AlertDialog.Builder(this).setTitle("PERSONAL MEMORY").setView(root)
-            .setPositiveButton("SAVE", null).setNegativeButton("CLOSE", null).create()
+            .setPositiveButton("SAVE", null).setNegativeButton("بستن", null).create()
 
         fun refreshList() {
             list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, memoryManager.all().map { it.text })
@@ -939,7 +939,7 @@ class MainActivity : Activity() {
             "عیب‌یابی سیستم"
         )
         AlertDialog.Builder(this)
-            .setTitle("JARVIS SETTINGS")
+            .setTitle("تنظیمات JARVIS")
             .setItems(options) { dialog, which ->
                 dialog.dismiss()
                 when (which) {
@@ -1120,7 +1120,7 @@ class MainActivity : Activity() {
             return
         }
         listening = true
-        startBtn.text = "STOP LISTENING"
+        startBtn.text = "توقف شنیدن"
         startBtn.setBackground(roundedBackground(COLOR_SURFACE_ALT, 14, COLOR_ACCENT))
         startBtn.setTextColor(COLOR_ACCENT)
         status.text = "LISTENING / SPEECH RECOGNITION ACTIVE"
@@ -1133,7 +1133,7 @@ class MainActivity : Activity() {
         listening = false
         voiceController.stop()
         if (stopForegroundService) startService(Intent(this, VoiceForegroundService::class.java).setAction(VoiceForegroundService.ACTION_STOP))
-        startBtn.text = "START LISTENING"
+        startBtn.text = "شروع شنیدن"
         startBtn.setBackground(roundedBackground(COLOR_ACCENT, 14))
         startBtn.setTextColor(COLOR_BUTTON_TEXT)
         status.text = "SYSTEM READY / IDLE"
