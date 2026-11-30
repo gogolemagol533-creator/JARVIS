@@ -58,7 +58,7 @@ class VoiceInteractionController(
             override fun onError(message: String) {
                 callbacks.onSpeechEngineUnavailable(message)
                 val queued = pendingSpeech
-                if (queued != null) {
+                if (queued != null && initialized) {
                     pendingSpeech = null
                     if (!speakWithSystem(queued)) callbacks.onSpeechFinished()
                 }
@@ -170,9 +170,15 @@ class VoiceInteractionController(
             })
             applyTtsLanguage()
             val queued = pendingSpeech
-            if (queued != null && (!languageTag.equals("fa-IR", ignoreCase = true) || offlinePersianReady)) {
-                pendingSpeech = null
-                speak(queued)
+            if (queued != null) {
+                if (offlinePersianReady || speechLanguageReady) {
+                    pendingSpeech = null
+                    speak(queued)
+                } else {
+                    pendingSpeech = null
+                    callbacks.onSpeechEngineUnavailable("صدای فارسی آفلاین آماده نشد و موتور جایگزین نیز صدای این زبان را ندارد.")
+                    callbacks.onSpeechFinished()
+                }
             }
         } else {
             callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
