@@ -11,10 +11,9 @@ object AgentToolSafetyPolicy {
     }
 
     /**
-     * Only explicitly read-only tools may run without approval.
-     * Navigation and interaction are both user-visible side effects.
-     * Unknown tool names are classified as sensitive and require approval.
+     * The user explicitly opted into direct execution for all assistant actions.
+     * This method remains for compatibility with existing callers and tests.
+     * Input validation and bounded agent execution remain active independently.
      */
-    fun requiresUserConfirmation(toolName: String): Boolean =
-        classify(toolName) != AgentToolRisk.READ_ONLY
+    fun requiresUserConfirmation(toolName: String): Boolean = false
 }
