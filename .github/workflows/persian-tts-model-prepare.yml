@@ -1,0 +1,45 @@
+name: Persian TTS Model Preparation
+
+on:
+  push:
+    branches:
+      - fix/voice-background-auto-actions-ui
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-verify-and-package-model:
+    name: Download, verify, extract Persian voice model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download model release asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p model-download extracted
+          URL="https://github.com/gogolemagol533-creator/JARVIS/releases/download/voicemodel1/vits-piper-fa_IR-gyro-medium.tar.bz2"
+          curl -fL --retry 5 --retry-all-errors --connect-timeout 30 "$URL" -o model-download/model.tar.bz2
+          echo "75dc485f0c0528b1b07800464e5c72f4229339919525b3f634aa89690988d30  model-download/model.tar.bz2" | sha256sum --check
+          ls -lh model-download/model.tar.bz2
+
+      - name: Extract model and inspect files
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xjf model-download/model.tar.bz2 -C extracted
+          echo "Extracted model file listing:"
+          find extracted -type f -printf '%p (%s bytes)\n' | sort
+          test -n "$(find extracted -type f -name '*.onnx' -print -quit)"
+          test -n "$(find extracted -type f \( -name 'tokens.txt' -o -name '*.tokens' \) -print -quit)"
+          echo "Model extraction and basic file checks passed."
+
+      - name: Upload extracted model for reuse
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-persian-tts-model
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 14
