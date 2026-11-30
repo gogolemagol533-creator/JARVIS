@@ -41,6 +41,8 @@ class VoiceInteractionController(
     private var pendingSpeech: String? = null
     private var destroyed = false
     private var languageTag = "fa-IR"
+    private var latestPartialTranscript = ""
+    private var utteranceResultHandled = false
 
     init {
         textToSpeech = TextToSpeech(appContext, this)
@@ -91,6 +93,7 @@ class VoiceInteractionController(
         listening = false
         paused = false
         handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(partialResultFallback)
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
     }
 
@@ -148,6 +151,7 @@ class VoiceInteractionController(
         listening = false
         paused = false
         handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(partialResultFallback)
         try {
             speechRecognizer?.cancel()
             speechRecognizer?.destroy()
@@ -229,6 +233,15 @@ class VoiceInteractionController(
     }
 
     private val restartRunnable = Runnable { beginRecognition() }
+    private val partialResultFallback = Runnable {
+        if (!listening || paused || destroyed || utteranceResultHandled) return@Runnable
+        val transcript = latestPartialTranscript.trim()
+        if (transcript.isNotBlank()) {
+            utteranceResultHandled = true
+            handler.removeCallbacks(restartRunnable)
+            callbacks.onFinalTranscript(transcript)
+        }
+    }
 
     private fun beginRecognition() {
         if (!listening || paused || destroyed) return
@@ -276,16 +289,31 @@ class VoiceInteractionController(
         override fun onBeginningOfSpeech() {
             if (listening && !paused && !destroyed) {
                 retryAttempt = 0
+                latestPartialTranscript = ""
+                utteranceResultHandled = false
+                handler.removeCallbacks(partialResultFallback)
                 callbacks.onStatus("HEARING SPEECH…")
             }
         }
         override fun onRmsChanged(rmsdB: Float) {}
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {
-            if (listening && !paused && !destroyed) callbacks.onStatus("PROCESSING SPEECH…")
+            if (listening && !paused && !destroyed) {
+                callbacks.onStatus("PROCESSING SPEECH…")
+                handler.removeCallbacks(partialResultFallback)
+                handler.postDelayed(partialResultFallback, PARTIAL_RESULT_GRACE_MS)
+            }
         }
         override fun onError(error: Int) {
             if (!listening || paused || destroyed) return
+            handler.removeCallbacks(partialResultFallback)
+            val partial = latestPartialTranscript.trim()
+            if (partial.isNotBlank() && !utteranceResultHandled) {
+                utteranceResultHandled = true
+                retryAttempt = 0
+                callbacks.onFinalTranscript(partial)
+                return
+            }
             if (error == VoiceRecognitionPolicy.INSUFFICIENT_PERMISSION_ERROR) {
                 listening = false
                 handler.removeCallbacks(restartRunnable)
@@ -296,16 +324,23 @@ class VoiceInteractionController(
         }
         override fun onResults(results: Bundle?) {
             if (!listening || paused || destroyed) return
-            val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+            handler.removeCallbacks(partialResultFallback)
+            if (utteranceResultHandled) return
+            val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                .takeUnless { it.isNullOrBlank() } ?: latestPartialTranscript.trim()
             if (transcript.isNotBlank()) {
+                utteranceResultHandled = true
                 retryAttempt = 0
                 callbacks.onFinalTranscript(transcript)
             } else scheduleRetry(SpeechRecognizer.ERROR_NO_MATCH)
         }
         override fun onPartialResults(partialResults: Bundle?) {
-            if (!listening || paused || destroyed) return
-            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-            if (text.isNotBlank()) callbacks.onPartialTranscript(text)
+            if (!listening || paused || destroyed || utteranceResultHandled) return
+            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+            if (text.isNotBlank()) {
+                latestPartialTranscript = text
+                callbacks.onPartialTranscript(text)
+            }
         }
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
@@ -321,5 +356,9 @@ class VoiceInteractionController(
         SpeechRecognizer.ERROR_SERVER -> "Speech service error; retrying"
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Speech timed out; listening again"
         else -> "Speech recognition error ($code); retrying"
+    }
+
+    companion object {
+        private const val PARTIAL_RESULT_GRACE_MS = 1_200L
     }
 }
