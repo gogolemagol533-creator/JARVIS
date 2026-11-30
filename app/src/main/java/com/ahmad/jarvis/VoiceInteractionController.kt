@@ -81,6 +81,9 @@ class VoiceInteractionController(
         paused = false
         retryAttempt = 0
         handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(partialResultFallback)
+        latestPartialTranscript = ""
+        utteranceResultHandled = false
         beginRecognition()
     }
 
@@ -94,6 +97,8 @@ class VoiceInteractionController(
     fun pause() {
         paused = true
         handler.removeCallbacks(restartRunnable)
+        handler.removeCallbacks(partialResultFallback)
+        latestPartialTranscript = ""
         try { speechRecognizer?.cancel() } catch (_: Exception) {}
     }
 
@@ -101,6 +106,8 @@ class VoiceInteractionController(
         if (listening && !destroyed) {
             paused = false
             handler.removeCallbacks(restartRunnable)
+            handler.removeCallbacks(partialResultFallback)
+            latestPartialTranscript = ""
             try { speechRecognizer?.cancel() } catch (_: Exception) {}
             handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RESUME_DELAY_MS)
         }
