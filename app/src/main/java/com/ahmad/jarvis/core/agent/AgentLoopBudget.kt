@@ -5,8 +5,8 @@ package com.ahmad.jarvis.core.agent
  * cannot be reset mid-run, preventing accidental unbounded tool loops.
  */
 class AgentLoopBudget(
-    val maxModelRounds: Int = 6,
-    val maxToolCalls: Int = 10
+    val maxModelRounds: Int = 12,
+    val maxToolCalls: Int = 20
 ) {
     init {
         require(maxModelRounds > 0)

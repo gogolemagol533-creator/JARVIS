@@ -10,6 +10,13 @@ android {
     namespace 'com.ahmad.jarvis'
     compileSdk 35
 
+    // The stable APK is currently a device-test build. Keep targetSdk 28 behavior
+    // while we separately plan and test the Android compatibility migration.
+    lint {
+        disable 'ExpiredTargetSdkVersion'
+    }
+
+
     defaultConfig {
         applicationId 'com.ahmad.jarvis'
         minSdk 26
@@ -26,10 +33,27 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+
+    // Debug builds install side-by-side with the stable app to protect local user data.
+    buildTypes {
+        debug {
+            applicationIdSuffix '.beta'
+        }
+        release {
+            // Stable package build for device testing. Replace with protected release-key
+            // signing before publishing to Google Play or other stores.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
 }
 
 dependencies {
     implementation 'androidx.security:security-crypto:1.1.0'
+    // Sherpa-ONNX offline neural TTS runtime and Piper phonemizer.
+    // CI downloads the official release AAR into app/libs before Gradle runs.
+    implementation files('libs/sherpa-onnx-2.0.3.aar')
+    implementation 'com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }

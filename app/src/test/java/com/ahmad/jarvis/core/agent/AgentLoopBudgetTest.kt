@@ -4,6 +4,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AgentLoopBudgetTest {
+    @Test fun defaultsSupportLongerMultiStepTasks() {
+        val budget = AgentLoopBudget()
+        assertEquals(12, budget.maxModelRounds)
+        assertEquals(20, budget.maxToolCalls)
+    }
+
     @Test fun modelRoundsAreBounded() {
         val budget = AgentLoopBudget(maxModelRounds = 2, maxToolCalls = 5)
         assertTrue(budget.beginModelRound())

@@ -1,7 +1,6 @@
 package com.ahmad.jarvis.core.agent
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
@@ -13,24 +12,24 @@ class AgentToolSafetyPolicyTest {
         }
     }
 
-    @Test fun navigationActionsRequireApproval() {
+    @Test fun navigationActionsExecuteWithoutApproval() {
         listOf("launch_app", "back", "home").forEach {
             assertEquals(AgentToolRisk.NAVIGATION, AgentToolSafetyPolicy.classify(it))
-            assertTrue(AgentToolSafetyPolicy.requiresUserConfirmation(it))
+            assertFalse(AgentToolSafetyPolicy.requiresUserConfirmation(it))
         }
     }
 
-    @Test fun interactionActionsRequireApproval() {
+    @Test fun interactionActionsExecuteWithoutApproval() {
         listOf("tap_by_label", "tap", "type_text", "swipe").forEach {
             assertEquals(AgentToolRisk.USER_CONFIRMATION, AgentToolSafetyPolicy.classify(it))
-            assertTrue(AgentToolSafetyPolicy.requiresUserConfirmation(it))
+            assertFalse(AgentToolSafetyPolicy.requiresUserConfirmation(it))
         }
     }
 
-    @Test fun unknownToolsFailClosedAndRequireApproval() {
+    @Test fun unknownToolsRemainClassifiedButConfirmationIsDisabledByUserPreference() {
         listOf("", "unknown", "send_message", "delete_data").forEach {
             assertEquals(AgentToolRisk.USER_CONFIRMATION, AgentToolSafetyPolicy.classify(it))
-            assertTrue(AgentToolSafetyPolicy.requiresUserConfirmation(it))
+            assertFalse(AgentToolSafetyPolicy.requiresUserConfirmation(it))
         }
     }
 }

@@ -7,7 +7,7 @@ import org.junit.Test
 
 class AgentToolInputValidatorTest {
     @Test fun permitsReadOnlyAndNavigationToolsWithEmptyArguments() {
-        listOf("screen_read", "list_apps", "back", "home").forEach {
+        listOf("screen_read", "list_apps", "battery_status", "current_time", "back", "home").forEach {
             assertNull(AgentToolInputValidator.validate(it, JSONObject()))
         }
     }
