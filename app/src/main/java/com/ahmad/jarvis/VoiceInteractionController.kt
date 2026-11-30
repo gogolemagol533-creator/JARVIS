@@ -180,12 +180,12 @@ class VoiceInteractionController(
         if (!VoiceRecognitionPolicy.shouldRetry(errorCode, retryAttempt)) {
             listening = false
             handler.removeCallbacks(restartRunnable)
-            callbacks.onStatus("Voice recognition stopped after repeated errors. Tap Start to try again.")
+            callbacks.onStatus("Voice recognition cannot continue because microphone permission is unavailable.")
             return
         }
-        callbacks.onStatus(errorLabel(errorCode) + " (retry $retryAttempt/${VoiceRecognitionPolicy.MAX_RETRIES})")
+        callbacks.onStatus(errorLabel(errorCode) + " (retry $retryAttempt)")
         handler.removeCallbacks(restartRunnable)
-        handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.RETRY_DELAY_MS)
+        handler.postDelayed(restartRunnable, VoiceRecognitionPolicy.retryDelayForAttempt(retryAttempt))
     }
 
     private val listener = object : RecognitionListener {
