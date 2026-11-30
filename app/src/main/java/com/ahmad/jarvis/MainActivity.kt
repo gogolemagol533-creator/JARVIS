@@ -67,6 +67,16 @@ class MainActivity : Activity() {
 
     private val REQ_MIC = 102
 
+    private val voiceStopReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action == FloatingAssistantService.ACTION_STOP_VOICE_REQUEST && listening) {
+                stopListening()
+                if (::status.isInitialized) status.text = "VOICE LISTENING STOPPED FROM NOTIFICATION"
+            }
+        }
+    }
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -108,6 +118,13 @@ class MainActivity : Activity() {
 
         applyWindowBranding()
         buildUi()
+        val voiceStopFilter = android.content.IntentFilter(FloatingAssistantService.ACTION_STOP_VOICE_REQUEST)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(voiceStopReceiver, voiceStopFilter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(voiceStopReceiver, voiceStopFilter)
+        }
         renderSavedConversation()
 
         if (!prefs.getBoolean("onboarding_complete", false)) {
@@ -1610,6 +1627,7 @@ class MainActivity : Activity() {
         processing = false
 
         voiceController.shutdown()
+        try { unregisterReceiver(voiceStopReceiver) } catch (_: Exception) {}
 
         super.onDestroy()
     }
