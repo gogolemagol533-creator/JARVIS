@@ -16,7 +16,7 @@ class VoiceRecognitionPolicyTest {
         assertTrue(VoiceRecognitionPolicy.shouldRetry(2, 0))
         assertTrue(VoiceRecognitionPolicy.shouldRetry(7, 0))
         assertTrue(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES))
-        assertFalse(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES + 1))
+        assertTrue(VoiceRecognitionPolicy.shouldRetry(7, VoiceRecognitionPolicy.MAX_RETRIES + 100))
     }
 
     @Test
@@ -24,5 +24,7 @@ class VoiceRecognitionPolicyTest {
         assertTrue(VoiceRecognitionPolicy.MAX_RETRIES in 1..8)
         assertTrue(VoiceRecognitionPolicy.RETRY_DELAY_MS in 250L..2_000L)
         assertTrue(VoiceRecognitionPolicy.RESUME_DELAY_MS in 100L..1_000L)
+        assertTrue(VoiceRecognitionPolicy.retryDelayForAttempt(1) <= VoiceRecognitionPolicy.MAX_RETRY_DELAY_MS)
+        assertTrue(VoiceRecognitionPolicy.retryDelayForAttempt(100) == VoiceRecognitionPolicy.MAX_RETRY_DELAY_MS)
     }
 }
