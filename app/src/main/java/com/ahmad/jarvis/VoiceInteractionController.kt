@@ -36,11 +36,39 @@ class VoiceInteractionController(
     private var retryAttempt = 0
     private var initialized = false
     private var speechLanguageReady = false
+    private var offlinePersianReady = false
+    private lateinit var localPersianTts: LocalPersianTtsEngine
     private var pendingSpeech: String? = null
     private var destroyed = false
     private var languageTag = "fa-IR"
 
-    init { textToSpeech = TextToSpeech(appContext, this) }
+    init {
+        textToSpeech = TextToSpeech(appContext, this)
+        localPersianTts = LocalPersianTtsEngine(appContext, object : LocalPersianTtsEngine.Callbacks {
+            override fun onReady() {
+                offlinePersianReady = true
+                callbacks.onStatus("PERSIAN OFFLINE VOICE READY")
+                val queued = pendingSpeech
+                if (queued != null && languageTag.equals("fa-IR", ignoreCase = true)) {
+                    pendingSpeech = null
+                    speak(queued)
+                }
+            }
+
+            override fun onError(message: String) {
+                callbacks.onSpeechEngineUnavailable(message)
+                val queued = pendingSpeech
+                if (queued != null) {
+                    pendingSpeech = null
+                    if (!speakWithSystem(queued)) callbacks.onSpeechFinished()
+                }
+            }
+
+            override fun onFinished() {
+                callbacks.onSpeechFinished()
+            }
+        })
+    }
 
     fun setLanguage(tag: String) {
         languageTag = tag
@@ -80,16 +108,32 @@ class VoiceInteractionController(
 
     fun speak(text: String): Boolean {
         if (destroyed || text.isBlank()) return false
+        if (languageTag.equals("fa-IR", ignoreCase = true)) {
+            if (offlinePersianReady) return localPersianTts.speak(text)
+            if (!initialized) {
+                pendingSpeech = text
+                return true
+            }
+            if (speakWithSystem(text)) return true
+            pendingSpeech = text
+            callbacks.onSpeechEngineUnavailable("در حال آماده‌سازی موتور صدای فارسی آفلاین…")
+            return true
+        }
         if (!initialized) {
             pendingSpeech = text
             return true
         }
-        if (!speechLanguageReady) return false
+        return speakWithSystem(text)
+    }
+
+    private fun speakWithSystem(text: String): Boolean {
+        if (!initialized || !speechLanguageReady) return false
         val result = textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-" + System.nanoTime())
         if (result != TextToSpeech.SUCCESS) {
-            callbacks.onSpeechEngineUnavailable("پخش صدای پاسخ ناموفق شد؛ موتور گفتار فارسی گوشی را بررسی کن.")
+            callbacks.onSpeechEngineUnavailable("پخش صدای جایگزین ناموفق شد.")
+            return false
         }
-        return result == TextToSpeech.SUCCESS
+        return true
     }
 
     fun shutdown() {
@@ -102,6 +146,7 @@ class VoiceInteractionController(
             speechRecognizer?.destroy()
         } catch (_: Exception) {}
         speechRecognizer = null
+        localPersianTts.shutdown()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
@@ -113,17 +158,30 @@ class VoiceInteractionController(
             initialized = true
             textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String) {}
-                override fun onDone(utteranceId: String) { callbacks.onSpeechFinished() }
+                override fun onDone(utteranceId: String) { handler.post { if (!destroyed) callbacks.onSpeechFinished() } }
                 override fun onError(utteranceId: String) {
-                    callbacks.onSpeechEngineUnavailable("پخش صوتی پاسخ با خطا مواجه شد.")
-                    callbacks.onSpeechFinished()
+                    handler.post {
+                        if (!destroyed) {
+                            callbacks.onSpeechEngineUnavailable("پخش صوتی پاسخ با خطا مواجه شد.")
+                            callbacks.onSpeechFinished()
+                        }
+                    }
                 }
             })
             applyTtsLanguage()
             val queued = pendingSpeech
-            pendingSpeech = null
-            if (queued != null && speechLanguageReady) speak(queued)
-        } else callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
+            if (queued != null && (!languageTag.equals("fa-IR", ignoreCase = true) || offlinePersianReady)) {
+                pendingSpeech = null
+                speak(queued)
+            }
+        } else {
+            callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
+            val queued = pendingSpeech
+            if (queued != null && languageTag.equals("fa-IR", ignoreCase = true) && offlinePersianReady) {
+                pendingSpeech = null
+                speak(queued)
+            }
+        }
     }
 
     private fun applyTtsLanguage() {
@@ -132,7 +190,9 @@ class VoiceInteractionController(
         val locale = Locale.forLanguageTag(languageTag)
         val result = engine.setLanguage(locale)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-            callbacks.onSpeechEngineUnavailable("صدای زبان $languageTag روی موتور گفتار گوشی نصب یا پشتیبانی نمی‌شود.")
+            if (!languageTag.equals("fa-IR", ignoreCase = true) || !offlinePersianReady) {
+                callbacks.onSpeechEngineUnavailable("صدای زبان $languageTag روی موتور جایگزین گوشی پشتیبانی نمی‌شود.")
+            }
             return
         }
 
@@ -146,7 +206,7 @@ class VoiceInteractionController(
             if (preferredVoice != null) {
                 engine.voice = preferredVoice
             } else {
-                callbacks.onSpeechEngineUnavailable("هیچ صدای فارسی در موتور گفتار گوشی پیدا نشد؛ از تنظیمات Text-to-Speech صدای فارسی نصب کن.")
+                // The bundled neural Persian voice is the primary path; system TTS is fallback only.
                 return
             }
         }
