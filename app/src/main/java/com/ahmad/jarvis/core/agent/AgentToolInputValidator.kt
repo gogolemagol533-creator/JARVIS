@@ -13,7 +13,7 @@ object AgentToolInputValidator {
 
     fun validate(toolName: String, args: JSONObject): String? {
         return when (toolName) {
-            "screen_read", "list_apps", "back", "home" ->
+            "screen_read", "list_apps", "battery_status", "current_time", "back", "home" ->
                 if (args.length() == 0) null else "This tool does not accept arguments."
             "tap_by_label" -> {
                 val label = args.opt("label") as? String ?: ""
