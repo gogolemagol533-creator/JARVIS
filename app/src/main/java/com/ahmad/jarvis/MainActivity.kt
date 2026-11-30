@@ -189,6 +189,20 @@ class MainActivity : Activity() {
             )
         )
 
+        addGap(content, 8)
+        val quickGuide = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = roundedBackground(COLOR_SURFACE, 16, COLOR_BORDER)
+        }
+        quickGuide.addView(makeText("شروع سریع", 15f, COLOR_TEXT, true))
+        addGap(quickGuide, 5)
+        quickGuide.addView(makeText(
+            "• برای گفتگو، دکمه شروع شنیدن را بزن و صحبت کن.\n• برای کنترل برنامه‌ها، دسترسی Accessibility را از تنظیمات فعال کن.\n• جارویس می‌تواند ساعت، باتری، باز کردن برنامه‌ها و کارهای چندمرحله‌ای را انجام دهد.\n• برای تغییر مدل یا کلید API، بخش تنظیمات را باز کن.",
+            12f, COLOR_MUTED, false
+        ))
+        content.addView(quickGuide, LinearLayout.LayoutParams(-1, -2))
+
         addGap(content, 6)
         val orbPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -221,7 +235,7 @@ class MainActivity : Activity() {
         orb.addView(monogram, FrameLayout.LayoutParams(dp(80), dp(80), Gravity.CENTER))
         orbPanel.addView(orb)
 
-        orbPanel.addView(makeText("VOICE CONSOLE", 10f, COLOR_MUTED, true))
+        orbPanel.addView(makeText("کنسول صوتی", 10f, COLOR_MUTED, true))
         addGap(orbPanel, 5)
         orbPanel.addView(makeText("Ready when you are.", 16f, COLOR_TEXT, true))
         content.addView(orbPanel, LinearLayout.LayoutParams(-1, -2))
@@ -917,12 +931,12 @@ class MainActivity : Activity() {
 
     private fun showSettingsHub() {
         val options = arrayOf(
-            "API connection & model",
-            "Voice and response preferences",
-            "Personal memory",
-            "Conversation history",
-            "Accessibility settings",
-            "System diagnostics"
+            "اتصال API و انتخاب مدل",
+            "زبان و تنظیمات پاسخ",
+            "حافظه شخصی",
+            "تاریخچه گفتگو",
+            "دسترسی کنترل برنامه‌ها",
+            "عیب‌یابی سیستم"
         )
         AlertDialog.Builder(this)
             .setTitle("JARVIS SETTINGS")
