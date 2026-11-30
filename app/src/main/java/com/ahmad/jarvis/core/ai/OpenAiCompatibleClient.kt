@@ -207,14 +207,14 @@ class OpenAiCompatibleClient {
         }
         return buildString {
             append("HTTP $code • $category")
-            append("\\nLocation: $method $path")
-            append("\\nBase host: ").append(try { URL(config.baseUrl).host } catch (_: Exception) { "[invalid host]" })
-            append("\\nModel: ").append(model.ifBlank { "[not specified]" }.take(100))
-            append("\\nStreaming: ").append(streaming)
-            if (providerCode.isNotBlank()) append("\\nProvider code: ").append(providerCode.take(100))
-            if (providerType.isNotBlank()) append("\\nProvider type: ").append(providerType.take(100))
-            if (safeMessage.isNotBlank()) append("\\nProvider message: ").append(safeMessage)
-            if (safeRaw.isNotBlank() && safeMessage.isBlank()) append("\\nResponse body: ").append(safeRaw)
+            append("\nLocation: $method $path")
+            append("\nBase host: ").append(try { URL(config.baseUrl).host } catch (_: Exception) { "[invalid host]" })
+            append("\nModel: ").append(model.ifBlank { "[not specified]" }.take(100))
+            append("\nStreaming: ").append(streaming)
+            if (providerCode.isNotBlank()) append("\nProvider code: ").append(providerCode.take(100))
+            if (providerType.isNotBlank()) append("\nProvider type: ").append(providerType.take(100))
+            if (safeMessage.isNotBlank()) append("\nProvider message: ").append(safeMessage)
+            if (safeRaw.isNotBlank() && safeMessage.isBlank()) append("\nResponse body: ").append(safeRaw)
         }
     }
 }
