@@ -204,7 +204,6 @@ class OpenAiCompatibleClient {
             in 500..599 -> "PROVIDER SERVER"
             else -> "HTTP ERROR"
         }
-        val model = JSONObject(config.toString()).optString("model", "")
         return buildString {
             append("HTTP $code • $category")
             append("\\nLocation: $method $path")
