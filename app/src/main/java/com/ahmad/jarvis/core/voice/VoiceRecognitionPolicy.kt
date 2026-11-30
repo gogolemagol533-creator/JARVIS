@@ -7,6 +7,13 @@ object VoiceRecognitionPolicy {
     const val MAX_RETRIES = 5
     const val INSUFFICIENT_PERMISSION_ERROR = 9
 
+    const val MAX_RETRY_DELAY_MS = 30_000L
+
     fun shouldRetry(errorCode: Int, retryAttempt: Int): Boolean =
-        errorCode != INSUFFICIENT_PERMISSION_ERROR && retryAttempt <= MAX_RETRIES
+        errorCode != INSUFFICIENT_PERMISSION_ERROR
+
+    fun retryDelayForAttempt(retryAttempt: Int): Long {
+        val exponent = (retryAttempt - 1).coerceIn(0, 6)
+        return (RETRY_DELAY_MS * (1L shl exponent)).coerceAtMost(MAX_RETRY_DELAY_MS)
+    }
 }
