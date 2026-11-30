@@ -35,6 +35,8 @@ class VoiceInteractionController(
     private var paused = false
     private var retryAttempt = 0
     private var initialized = false
+    private var speechLanguageReady = false
+    private var pendingSpeech: String? = null
     private var destroyed = false
     private var languageTag = "fa-IR"
 
@@ -75,8 +77,13 @@ class VoiceInteractionController(
     }
 
     fun speak(text: String): Boolean {
-        if (destroyed || !initialized || text.isBlank()) return false
-        val result = textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-${System.nanoTime()}")
+        if (destroyed || text.isBlank()) return false
+        if (!initialized) {
+            pendingSpeech = text
+            return true
+        }
+        if (!speechLanguageReady) return false
+        val result = textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-" + System.nanoTime())
         return result == TextToSpeech.SUCCESS
     }
 
@@ -105,11 +112,15 @@ class VoiceInteractionController(
                 override fun onError(utteranceId: String) { callbacks.onSpeechFinished() }
             })
             applyTtsLanguage()
+            val queued = pendingSpeech
+            pendingSpeech = null
+            if (queued != null && speechLanguageReady) speak(queued)
         } else callbacks.onSpeechEngineUnavailable("Text-to-speech initialization failed")
     }
 
     private fun applyTtsLanguage() {
         val engine = textToSpeech ?: return
+        speechLanguageReady = false
         val locale = Locale.forLanguageTag(languageTag)
         val result = engine.setLanguage(locale)
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
@@ -128,10 +139,12 @@ class VoiceInteractionController(
                 engine.voice = preferredVoice
             } else {
                 callbacks.onSpeechEngineUnavailable("هیچ صدای فارسی در موتور گفتار گوشی پیدا نشد؛ از تنظیمات Text-to-Speech صدای فارسی نصب کن.")
+                return
             }
         }
         engine.setSpeechRate(0.96f)
         engine.setPitch(1.0f)
+        speechLanguageReady = true
     }
 
     private val restartRunnable = Runnable { beginRecognition() }
