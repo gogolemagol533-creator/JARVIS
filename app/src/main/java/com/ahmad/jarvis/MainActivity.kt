@@ -261,7 +261,24 @@ class MainActivity : Activity() {
         modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED, false))
         content.addView(modelCard)
 
+        val controlPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(10))
+            background = roundedBackground(COLOR_PANEL, 16, COLOR_BORDER)
+            visibility = View.GONE
+        }
+
+        val moreControlsButton = makeActionButton("MORE CONTROLS", COLOR_SURFACE, COLOR_TEXT).apply {
+            setOnClickListener {
+                controlPanel.visibility = if (controlPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                text = if (controlPanel.visibility == View.VISIBLE) "HIDE CONTROLS" else "MORE CONTROLS"
+            }
+        }
+        content.addView(moreControlsButton, LinearLayout.LayoutParams(-1, dp(42)))
         addGap(content, 6)
+        content.addView(controlPanel, LinearLayout.LayoutParams(-1, -2))
+
+        addGap(controlPanel, 6)
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
@@ -276,13 +293,13 @@ class MainActivity : Activity() {
             marginStart = dp(10)
         }
         controls.addView(accessButton, accessParams)
-        content.addView(controls)
+        controlPanel.addView(controls)
 
         addGap(content, 7)
         val appLauncherButton = makeActionButton("OPEN APP LAUNCHER", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showAppLauncherDialog() }
         }
-        content.addView(appLauncherButton, LinearLayout.LayoutParams(-1, dp(42)))
+        controlPanel.addView(appLauncherButton, LinearLayout.LayoutParams(-1, dp(42)))
 
         addGap(content, 7)
         val personalizeButton = makeActionButton(
@@ -292,13 +309,13 @@ class MainActivity : Activity() {
         ).apply {
             setOnClickListener { showPreferencesDialog() }
         }
-        content.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(42)))
+        controlPanel.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(42)))
 
         addGap(content, 6)
         val memoryButton = makeActionButton("MEMORY & PERSONALIZATION", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showMemoryDialog() }
         }
-        content.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(42)))
+        controlPanel.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(42)))
 
         addGap(content, 6)
         val floatingButton = makeActionButton(
@@ -308,7 +325,7 @@ class MainActivity : Activity() {
         ).apply {
             setOnClickListener { enableFloatingAssistant() }
         }
-        content.addView(floatingButton, LinearLayout.LayoutParams(-1, dp(40)))
+        controlPanel.addView(floatingButton, LinearLayout.LayoutParams(-1, dp(40)))
 
         addGap(content, 6)
         val activityCard = LinearLayout(this).apply {
