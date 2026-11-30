@@ -69,7 +69,7 @@ class MainActivity : Activity() {
 
     private val voiceStopReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
-            if (intent?.action == FloatingAssistantService.ACTION_STOP_VOICE_REQUEST && listening) {
+            if (intent?.action == VoiceForegroundService.ACTION_STOP_VOICE_REQUEST && listening) {
                 stopListening()
                 if (::status.isInitialized) status.text = "VOICE LISTENING STOPPED FROM NOTIFICATION"
             }
@@ -1091,7 +1091,7 @@ class MainActivity : Activity() {
         startBtn.setBackground(roundedBackground(COLOR_SURFACE_ALT, 14, COLOR_ACCENT))
         startBtn.setTextColor(COLOR_ACCENT)
         status.text = "LISTENING / SPEECH RECOGNITION ACTIVE"
-        val micServiceIntent = Intent(this, FloatingAssistantService::class.java).setAction(FloatingAssistantService.ACTION_VOICE_ACTIVE)
+        val micServiceIntent = Intent(this, VoiceForegroundService::class.java)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) startForegroundService(micServiceIntent) else startService(micServiceIntent)
         voiceController.start()
     }
@@ -1099,7 +1099,7 @@ class MainActivity : Activity() {
     private fun stopListening() {
         listening = false
         voiceController.stop()
-        startService(Intent(this, FloatingAssistantService::class.java).setAction(FloatingAssistantService.ACTION_VOICE_STOP))
+        startService(Intent(this, VoiceForegroundService::class.java).setAction(VoiceForegroundService.ACTION_STOP))
         startBtn.text = "START LISTENING"
         startBtn.setBackground(roundedBackground(COLOR_ACCENT, 14))
         startBtn.setTextColor(COLOR_BUTTON_TEXT)
