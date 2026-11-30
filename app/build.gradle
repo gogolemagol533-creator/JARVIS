@@ -32,6 +32,12 @@ android {
         debug {
             applicationIdSuffix '.beta'
         }
+        release {
+            // Stable package build for device testing. Replace with protected release-key
+            // signing before publishing to Google Play or other stores.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
     }
 }
 
