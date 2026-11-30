@@ -178,11 +178,11 @@ class MainActivity : Activity() {
         content.addView(taskProgress, LinearLayout.LayoutParams(-1, -2))
         addGap(content, 7)
 
-        content.addView(makeText("Your personal assistant.", 25f, COLOR_TEXT, true))
+        content.addView(makeText("دستیار شخصی شما", 25f, COLOR_TEXT, true))
         addGap(content, 5)
         content.addView(
             makeText(
-                "Talk naturally. JARVIS understands your command and acts directly.",
+                "طبیعی صحبت کن؛ برای کارهای چندمرحله‌ای، جارویس مرحله‌به‌مرحله ادامه می‌دهد و نتیجه را بررسی می‌کند.",
                 14f,
                 COLOR_MUTED,
                 false
@@ -251,7 +251,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(10), dp(12), dp(9))
             background = roundedBackground(COLOR_SURFACE, 18, COLOR_BORDER)
         }
-        modelCard.addView(makeText("ACTIVE AI MODEL", 10f, COLOR_MUTED, true))
+        modelCard.addView(makeText("مدل هوش مصنوعی فعال", 10f, COLOR_MUTED, true))
         addGap(modelCard, 6)
         modelSpinner = Spinner(this).apply {
             background = roundedBackground(COLOR_PANEL, 12, COLOR_BORDER)
@@ -260,7 +260,7 @@ class MainActivity : Activity() {
         }
         modelCard.addView(modelSpinner, LinearLayout.LayoutParams(-1, dp(40)))
         addGap(modelCard, 4)
-        modelCard.addView(makeText("Model selection is provided by your configured API.", 11f, COLOR_MUTED, false))
+        modelCard.addView(makeText("برای انتخاب مدل، ابتدا در تنظیمات API مدل‌ها را بارگذاری کنید.", 11f, COLOR_MUTED, false))
         content.addView(modelCard)
 
         val controlPanel = LinearLayout(this).apply {
@@ -270,10 +270,10 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
 
-        val moreControlsButton = makeActionButton("MORE CONTROLS", COLOR_SURFACE, COLOR_TEXT).apply {
+        val moreControlsButton = makeActionButton("راهنمای تنظیمات و امکانات  •  باز کردن", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener {
                 controlPanel.visibility = if (controlPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                text = if (controlPanel.visibility == View.VISIBLE) "HIDE CONTROLS" else "MORE CONTROLS"
+                text = if (controlPanel.visibility == View.VISIBLE) "بستن تنظیمات" else "راهنمای تنظیمات و امکانات  •  باز کردن"
             }
         }
         content.addView(moreControlsButton, LinearLayout.LayoutParams(-1, dp(42)))
@@ -284,11 +284,11 @@ class MainActivity : Activity() {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        val apiButton = makeActionButton("API SETTINGS", COLOR_SURFACE, COLOR_TEXT).apply {
+        val apiButton = makeActionButton("اتصال API", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showApiConfigDialog() }
         }
         controls.addView(apiButton, LinearLayout.LayoutParams(0, dp(40), 1f))
-        val accessButton = makeActionButton("ACCESSIBILITY", COLOR_SURFACE, COLOR_TEXT).apply {
+        val accessButton = makeActionButton("دسترسی به برنامه‌ها", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
         val accessParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
         controlPanel.addView(controls)
 
         addGap(content, 7)
-        val appLauncherButton = makeActionButton("OPEN APP LAUNCHER", COLOR_SURFACE, COLOR_TEXT).apply {
+        val appLauncherButton = makeActionButton("انتخاب و باز کردن برنامه‌ها", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showAppLauncherDialog() }
         }
         controlPanel.addView(appLauncherButton, LinearLayout.LayoutParams(-1, dp(42)))
@@ -314,7 +314,7 @@ class MainActivity : Activity() {
         controlPanel.addView(personalizeButton, LinearLayout.LayoutParams(-1, dp(42)))
 
         addGap(content, 6)
-        val memoryButton = makeActionButton("MEMORY & PERSONALIZATION", COLOR_SURFACE, COLOR_TEXT).apply {
+        val memoryButton = makeActionButton("حافظه و شخصی‌سازی", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showMemoryDialog() }
         }
         controlPanel.addView(memoryButton, LinearLayout.LayoutParams(-1, dp(42)))
@@ -339,7 +339,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        activityHeader.addView(makeText("ACTIVITY LOG", 11f, COLOR_MUTED, true),
+        activityHeader.addView(makeText("گفتگو و گزارش فعالیت", 11f, COLOR_MUTED, true),
             LinearLayout.LayoutParams(0, -2, 1f))
         activityHeader.addView(makeText("LIVE", 10f, COLOR_ACCENT, true))
         activityCard.addView(activityHeader)
@@ -362,7 +362,7 @@ class MainActivity : Activity() {
         content.addView(activityCard)
 
         addGap(content, 6)
-        val historyButton = makeActionButton("CONVERSATION HISTORY", COLOR_SURFACE, COLOR_TEXT).apply {
+        val historyButton = makeActionButton("تاریخچه گفتگوها", COLOR_SURFACE, COLOR_TEXT).apply {
             setOnClickListener { showConversationHistoryDialog() }
         }
         content.addView(historyButton, LinearLayout.LayoutParams(-1, dp(42)))
