@@ -67,7 +67,7 @@ class MainActivity : Activity() {
     private val voiceStopReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             if (intent?.action == VoiceForegroundService.ACTION_STOP_VOICE_REQUEST && listening) {
-                stopListening()
+                stopListening(stopForegroundService = false)
                 if (::status.isInitialized) status.text = "VOICE LISTENING STOPPED FROM NOTIFICATION"
             }
         }
@@ -1110,10 +1110,10 @@ class MainActivity : Activity() {
         voiceController.start()
     }
 
-    private fun stopListening() {
+    private fun stopListening(stopForegroundService: Boolean = true) {
         listening = false
         voiceController.stop()
-        startService(Intent(this, VoiceForegroundService::class.java).setAction(VoiceForegroundService.ACTION_STOP))
+        if (stopForegroundService) startService(Intent(this, VoiceForegroundService::class.java).setAction(VoiceForegroundService.ACTION_STOP))
         startBtn.text = "START LISTENING"
         startBtn.setBackground(roundedBackground(COLOR_ACCENT, 14))
         startBtn.setTextColor(COLOR_BUTTON_TEXT)
